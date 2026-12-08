@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="fi" class="dark" data-theme="jedi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STAR WARS: Galaktinen Holocron-komentokeskus</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@500;700;800;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Orbitron', 'sans-serif'],
+            tech: ['Rajdhani', 'sans-serif'],
+            mono: ['Share Tech Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* =========================================================================
+       4 VAIHDETTAVAA HOLOCRON-TEEMAA (CSS CUSTOM PROPERTIES)
+       ========================================================================= */
+    :root, [data-theme="jedi"] {
+      --bg-base: #02050d;
+      --bg-surface: rgba(10, 18, 36, 0.84);
+      --bg-surface-solid: #070f21;
+      --accent-1: #38bdf8;
+      --accent-2: #f5c542;
+      --accent-3: #a855f7;
+      --border-glow: rgba(56, 189, 248, 0.34);
+      --nebula-1: rgba(56, 189, 248, 0.09);
+      --nebula-2: rgba(168, 85, 247, 0.08);
+      --nebula-3: rgba(245, 197, 66, 0.06);
+      --card-radius: 14px;
+      --grid-color: rgba(56, 189, 248, 0.03);
+    }
+
+    [data-theme="sith"] {
+      --bg-base: #070204;
+      --bg-surface: rgba(24, 6, 10, 0.88);
+      --bg-surface-solid: #140407;
+      --accent-1: #ef4444;
+      --accent-2: #fb7185;
+      --accent-3: #f97316;
+      --border-glow: rgba(239, 68, 68, 0.45);
+      --nebula-1: rgba(239, 68, 68, 0.13);
+      --nebula-2: rgba(127, 29, 29, 0.14);
+      --nebula-3: rgba(249, 115, 22, 0.06);
+      --card-radius: 4px;
+      --grid-color: rgba(239, 68, 68, 0.035);
+    }
+
+    [data-theme="beskar"] {
+      --bg-base: #090b0f;
+      --bg-surface: rgba(22, 26, 34, 0.88);
+      --bg-surface-solid: #131720;
+      --accent-1: #cbd5e1;
+      --accent-2: #f97316;
+      --accent-3: #94a3b8;
+      --border-glow: rgba(203, 213, 225, 0.36);
+      --nebula-1: rgba(148, 163, 184, 0.09);
+      --nebula-2: rgba(249, 115, 22, 0.09);
+      --nebula-3: rgba(100, 116, 139, 0.08);
+      --card-radius: 10px;
+      --grid-color: rgba(203, 213, 225, 0.03);
+    }
+
+    [data-theme="rebel"] {
+      --bg-base: #030a06;
+      --bg-surface: rgba(7, 22, 13, 0.88);
+      --bg-surface-solid: #05140b;
+      --accent-1: #22c55e;
+      --accent-2: #f59e0b;
+      --accent-3: #4ade80;
+      --border-glow: rgba(34, 197, 94, 0.42);
+      --nebula-1: rgba(34, 197, 94, 0.09);
+      --nebula-2: rgba(245, 158, 11, 0.07);
+      --nebula-3: rgba(16, 185, 129, 0.06);
+      --card-radius: 8px;
+      --grid-color: rgba(34, 197, 94, 0.05);
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: #e2e8f0;
+      overflow-x: hidden;
+      transition: background-color 0.35s ease;
+    }
+
+    /* Kiinteä animoitu tähtitaivas + hyperavaruussiirtymä */
+    #starfield-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .nebula-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 60% 40% at 15% 15%, var(--nebula-1), transparent 70%),
+        radial-gradient(ellipse 50% 45% at 85% 25%, var(--nebula-2), transparent 70%),
+        radial-gradient(ellipse 55% 40% at 50% 90%, var(--nebula-3), transparent 70%),
+        linear-gradient(var(--grid-color) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 56px 56px, 56px 56px;
+      transition: background 0.4s ease;
+    }
+
+    /* Rebel Tactical CRT -skannausviivat */
+    [data-theme="rebel"] .nebula-overlay::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.16) 0px,
+        rgba(0, 0, 0, 0.16) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+    }
+
+    /* Holocron-kortit */
+    .holo-card {
+      background: var(--bg-surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: var(--card-radius);
+      border: 1px solid var(--border-glow);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, opacity 0.22s ease, border-color 0.22s ease;
+    }
+
+    .holo-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 24px var(--nebula-1);
+    }
+
+    .theme-accent-text { color: var(--accent-1); }
+    .theme-gold-text { color: var(--accent-2); }
+
+    /* Uimaratojen värikoodit */
+    .lane-jedi { border-color: rgba(56, 189, 248, 0.42); }
+    .lane-jedi:hover, .lane-jedi.is-highlighted { border-color: #38bdf8; box-shadow: 0 0 22px rgba(56, 189, 248, 0.28); }
+    .lane-rebel { border-color: rgba(249, 115, 22, 0.42); }
+    .lane-rebel:hover, .lane-rebel.is-highlighted { border-color: #f97316; box-shadow: 0 0 22px rgba(249, 115, 22, 0.28); }
+    .lane-mando { border-color: rgba(168, 85, 247, 0.42); }
+    .lane-mando:hover, .lane-mando.is-highlighted { border-color: #a855f7; box-shadow: 0 0 22px rgba(168, 85, 247, 0.28); }
+    .lane-sith { border-color: rgba(239, 68, 68, 0.42); }
+    .lane-sith:hover, .lane-sith.is-highlighted { border-color: #ef4444; box-shadow: 0 0 22px rgba(239, 68, 68, 0.28); }
+
+    .is-dimmed { opacity: 0.18 !important; filter: grayscale(60%); }
+
+    /* SVG-viivat */
+    .svg-edge { fill: none; transition: stroke-opacity 0.22s ease, stroke-width 0.22s ease; }
+    .svg-edge.edge-active { stroke-opacity: 0.95 !important; stroke-width: 2.8px !important; }
+    .svg-edge.edge-dimmed { stroke-opacity: 0.05 !important; }
+
+    /* Spoilerisuoja */
+    .spoiler-blur {
+      filter: blur(6px);
+      user-select: none;
+      transition: filter 0.25s ease;
+    }
+    .spoiler-blur.revealed {
+      filter: none;
+      user-select: auto;
+    }
+
+    /* Aurebesh-korostukset */
+    .aurebesh-tag {
+      font-family: 'Share Tech Mono', monospace;
+      letter-spacing: 0.28em;
+      font-size: 10px;
+      text-transform: uppercase;
+      opacity: 0.68;
+      color: var(--accent-2);
+    }
+    body.aurebesh-mode .aurebesh-target {
+      font-family: 'Share Tech Mono', monospace !important;
+      letter-spacing: 0.22em !important;
+      text-transform: uppercase !important;
+      color: var(--accent-2) !important;
+    }
+
+    /* Kartta-animaatiot */
+    @keyframes pulseRing {
+      0% { r: 7; opacity: 0.95; stroke-width: 2.5; }
+      100% { r: 26; opacity: 0; stroke-width: 0.5; }
+    }
+    .planet-pulse { animation: pulseRing 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
+
+    @keyframes dashFlow { to { stroke-dashoffset: -48; } }
+    .route-animated { stroke-dasharray: 10 6; animation: dashFlow 1.2s linear infinite; }
+
+    /* Sivupaneeli */
+    #detail-drawer {
+      background: var(--bg-surface-solid);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Vierityspalkki */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #040814; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200 relative">
+
+  <!-- ANIMOITU TÄHTITAIVAS & HYPERAVARUUSSIIRTYMÄ -->
+  <canvas id="starfield-canvas"></canvas>
+  <div class="nebula-overlay"></div>
+
+  <!-- =========================================================================
+       YLÄPALKKI (HOLOCRON-KOMENTOKESKUS)
+       ========================================================================= -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/90 bg-black/75 backdrop-blur-xl shadow-2xl">
+    <div class="max-w-[1540px] mx-auto px-3 sm:px-6 py-2.5">
+      <!-- Ylärivi: Logo + Asetustyökalut (Teema, Ääni, Aurebesh, Spoilerisuoja, FI/EN) -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-slate-900/90 border border-slate-700 flex items-center justify-center shadow-lg shrink-0" style="border-color: var(--accent-2)">
+            <svg class="w-6 h-6" style="color: var(--accent-2)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-display text-sm sm:text-base md:text-lg font-extrabold tracking-wider text-white">
+                STAR WARS: <span id="ui-site-title" style="color: var(--accent-1)">Galaktinen Holocron-komentokeskus</span>
+              </h1>
+              <span class="hidden sm:inline aurebesh-tag" title="Galactic Basic / Aurebesh">◈ ⊑⍜⌰⍜☊⍀⍜⋏</span>
+            </div>
+            <p id="ui-site-subtitle" class="aurebesh-target text-[11px] font-tech tracking-wider text-slate-400 uppercase">Holocron-arkisto · 132 BBY – 35 ABY</p>
+          </div>
+        </div>
+
+        <!-- Komentokeskuksen työkalupalkki -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <!-- Teemavalitsin -->
+          <select id="theme-select" onchange="setTheme(this.value)" title="UI Theme"
+            class="bg-slate-900/90 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 font-semibold focus:outline-none">
+            <option value="jedi">✦ Jedi Holocron</option>
+            <option value="sith">▲ Sith Holocron</option>
+            <option value="beskar">◈ Beskar Steel</option>
+            <option value="rebel">◎ Rebel Tactical</option>
+          </select>
+
+          <!-- Spoilerisuoja -->
+          <button id="btn-spoiler" onclick="toggleSpoilerShield()"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5">
+            <span>🛡️</span><span id="ui-spoiler-label">Spoilerisuoja: POIS</span>
+          </button>
+
+          <!-- Äänimaisema (Web Audio API) -->
+          <button id="btn-audio" onclick="toggleAudio()"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900/90 border border-slate-700 text-slate-300 hover:text-white transition" title="Web Audio API Soundscape">
+            🔇
+          </button>
+
+          <!-- Aurebesh-tila -->
+          <button id="btn-aurebesh" onclick="toggleAurebesh()"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-slate-900/90 border border-slate-700 text-slate-300 hover:text-white transition" title="Galactic Basic / Aurebesh Accent Mode">
+            ◈ AB
+          </button>
+
+          <!-- FI | EN kielenvaihto -->
+          <div class="flex items-center bg-slate-900/90 p-0.5 rounded-lg border border-slate-700">
+            <button onclick="setLanguage('fi')" class="lang-btn-fi px-2.5 py-1 rounded-md text-xs font-display font-bold transition">FI</button>
+            <button onclick="setLanguage('en')" class="lang-btn-en px-2.5 py-1 rounded-md text-xs font-display font-bold transition">EN</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6 Päänäkymän navigaatiopalkki -->
+      <nav class="mt-2.5 flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
+        <button id="tab-timeline" onclick="switchMainView('timeline')" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap"></button>
+        <button id="tab-map" onclick="switchMainView('map')" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap"></button>
+        <button id="tab-tree" onclick="switchMainView('tree')" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap"></button>
+        <button id="tab-graph" onclick="switchMainView('graph')" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap"></button>
+        <button id="tab-watch" onclick="switchMainView('watch')" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap"></button>
+        <button id="tab-posters" onclick="switchMainView('posters')" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap"></button>
+      </nav>
+
+      <!-- AIKAJANAN SUODATINPALKKI (Näkyy vain Timeline-näkymässä) -->
+      <div id="timeline-controls" class="mt-2.5 pt-2.5 border-t border-slate-800/80 flex flex-col xl:flex-row xl:items-center gap-2.5 justify-between">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button data-media="all" onclick="setMediaFilter('all')" class="media-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition"></button>
+          <button data-media="movie" onclick="setMediaFilter('movie')" class="media-btn px-2.5 py-1 rounded-lg text-xs font-medium transition"></button>
+          <button data-media="series" onclick="setMediaFilter('series')" class="media-btn px-2.5 py-1 rounded-lg text-xs font-medium transition"></button>
+          <button data-media="game" onclick="setMediaFilter('game')" class="media-btn px-2.5 py-1 rounded-lg text-xs font-medium transition"></button>
+          <button data-media="anthology" onclick="setMediaFilter('anthology')" class="media-btn px-2.5 py-1 rounded-lg text-xs font-medium transition"></button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="era-filter-select" onchange="setEraFilter(this.value)"
+            class="bg-slate-900/90 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none">
+          </select>
+          <select id="character-select" onchange="setCharacterFilter(this.value)"
+            class="bg-slate-900/90 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none">
+          </select>
+          <div class="relative">
+            <input id="search-input" type="text" oninput="setSearchQuery(this.value)"
+              class="w-48 sm:w-56 bg-slate-900/90 border border-slate-700 text-slate-200 text-xs rounded-lg pl-7 pr-2.5 py-1.5 focus:outline-none placeholder-slate-500" />
+            <svg class="w-3.5 h-3.5 text-slate-500 absolute left-2 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       PÄÄSISÄLTÖ (6 NÄKYMÄÄ)
+       ========================================================================= -->
+  <main class="relative z-10 max-w-[1540px] mx-auto px-3 sm:px-6 py-5">
+
+    <!-- NÄKYMÄ 1: KRONOLOGINEN AIKAJANA -->
+    <section id="view-timeline" class="block">
+      <div id="active-filter-banner" class="hidden mb-4 p-3 rounded-xl bg-sky-500/10 border border-sky-400/40 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs sm:text-sm text-sky-100">
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse"></span>
+          <span id="ui-banner-prefix"></span> <strong id="active-char-name" class="text-sky-300"></strong>
+        </div>
+        <button id="ui-banner-clear" onclick="setCharacterFilter('')" class="text-xs px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition"></button>
+      </div>
+
+      <!-- Uimaratojen selite -->
+      <div id="timeline-lane-headers" class="hidden lg:grid lg:grid-cols-4 gap-4 mb-5 p-3 rounded-xl bg-slate-900/80 border border-slate-800 backdrop-blur-md sticky top-[148px] z-30"></div>
+      <div id="timeline-lane-mobile" class="flex flex-wrap gap-2 mb-4 lg:hidden"></div>
+
+      <div id="timeline-canvas-wrapper" class="relative">
+        <svg id="timeline-svg" class="absolute inset-0 w-full h-full pointer-events-none z-10 overflow-visible"></svg>
+        <div id="timeline-eras-container" class="relative z-20 space-y-8 pb-16"></div>
+      </div>
+    </section>
+
+    <!-- NÄKYMÄ 2: INTERAKTIIVINEN GALAKSIN KARTTA (ZOOM, PAN & TIME SCRUBBER) -->
+    <section id="view-map" class="hidden pb-16">
+      <div class="holo-card p-4 sm:p-5 mb-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 id="ui-map-title" class="font-display text-lg font-bold text-white"></h2>
+            <span class="aurebesh-tag">◈ ☌⏃⌰⏃⌖⊬</span>
+          </div>
+          <p id="ui-map-subtitle" class="aurebesh-target text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="map-work-filter" onchange="setMapWorkFilter(this.value)"
+            class="bg-slate-900/90 border border-slate-700 text-sky-200 text-xs rounded-lg px-3 py-2 focus:outline-none">
+          </select>
+          <div class="flex items-center bg-slate-900/90 rounded-lg border border-slate-700 p-0.5">
+            <button onclick="zoomMap(1.2)" class="px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:bg-slate-800 rounded">+</button>
+            <button onclick="zoomMap(0.82)" class="px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:bg-slate-800 rounded">−</button>
+            <button id="ui-map-reset" onclick="resetMapView()" class="px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 rounded"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Karttakangas -->
+      <div class="holo-card p-2 sm:p-3 overflow-hidden relative">
+        <div id="map-route-banner" class="hidden mb-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-400/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="map-route-text" class="text-amber-100"></span>
+          <button id="ui-map-open-work" onclick="openActiveMapWork()" class="px-2.5 py-1 rounded bg-amber-500/20 text-amber-200 font-semibold hover:bg-amber-500/30"></button>
+        </div>
+
+        <div id="galaxy-map-container" class="w-full h-[460px] sm:h-[560px] rounded-xl bg-[#020612] overflow-hidden cursor-grab active:cursor-grabbing relative border border-slate-800/80">
+          <svg id="galaxy-map-svg" viewBox="0 0 1000 660" class="w-full h-full select-none"></svg>
+          <!-- Reaaliaikainen voimasuhdemittari kartan kulmassa -->
+          <div id="map-era-hud" class="absolute top-3 left-3 p-3 rounded-xl bg-slate-950/85 border border-slate-700/80 backdrop-blur-md max-w-[260px] pointer-events-none"></div>
+        </div>
+
+        <!-- AIKALIUKUSÄÄDIN (TIME SCRUBBER 132 BBY – 35 ABY) -->
+        <div class="mt-3 p-3.5 rounded-xl bg-slate-900/85 border border-slate-800 flex flex-col sm:flex-row items-center gap-4">
+          <button id="btn-map-play" onclick="toggleMapPlay()" class="px-3.5 py-2 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-display font-bold whitespace-nowrap transition">
+            ▶ PLAY
+          </button>
+          <div class="flex-1 w-full">
+            <div class="flex justify-between text-[11px] font-mono text-slate-400 mb-1">
+              <span>132 BBY</span>
+              <span id="map-scrubber-year" class="text-amber-300 font-bold text-xs">0 BBY (Yavin)</span>
+              <span>35 ABY</span>
+            </div>
+            <input id="map-time-slider" type="range" min="-132" max="35" value="0" oninput="setMapYear(parseInt(this.value, 10))"
+              class="w-full accent-sky-400 cursor-pointer" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NÄKYMÄ 3: SUKUPUU, MESTARIT & ESINEIDEN KIERTOKULKU -->
+    <section id="view-tree" class="hidden pb-16">
+      <div class="holo-card p-4 sm:p-5 mb-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 id="ui-tree-title" class="font-display text-lg font-bold text-white"></h2>
+            <span class="aurebesh-tag">◈ ⌰⟟⋏⟒⏃☌⟒</span>
+          </div>
+          <p id="ui-tree-subtitle" class="aurebesh-target text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 bg-slate-950/80 p-1 rounded-xl border border-slate-800">
+          <button id="subtab-family" onclick="switchTreeSubView('family')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"></button>
+          <button id="subtab-masters" onclick="switchTreeSubView('masters')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"></button>
+          <button id="subtab-artifacts" onclick="switchTreeSubView('artifacts')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"></button>
+        </div>
+      </div>
+
+      <!-- Sukupuu & Mestari-oppilas kaavio -->
+      <div id="tree-diagram-panel">
+        <div id="tree-legend" class="flex flex-wrap items-center gap-3 mb-4 text-xs text-slate-300"></div>
+        <div class="overflow-x-auto pb-6 rounded-2xl border border-slate-800/80 bg-slate-950/60 p-4 sm:p-6">
+          <div id="tree-canvas-wrapper" class="relative min-w-[860px]">
+            <svg id="tree-svg" class="absolute inset-0 w-full h-full pointer-events-none z-10 overflow-visible"></svg>
+            <div id="tree-nodes-container" class="relative z-20 space-y-11 py-4"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Esineiden & alusten kiertokulku (Artifact Tracker) -->
+      <div id="artifacts-panel" class="hidden space-y-5"></div>
+    </section>
+
+    <!-- NÄKYMÄ 4: DYNAAMINEN KYTKÖSVERKKO (FORCE-DIRECTED KNOWLEDGE GRAPH) -->
+    <section id="view-graph" class="hidden pb-16">
+      <div class="holo-card p-4 sm:p-5 mb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 id="ui-graph-title" class="font-display text-lg font-bold text-white"></h2>
+            <span class="aurebesh-tag">◈ ⋏⟒⏁⍙⍜⍀☍</span>
+          </div>
+          <p id="ui-graph-subtitle" class="aurebesh-target text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="graph-search" type="text" oninput="focusGraphSearch(this.value)"
+            class="bg-slate-900/90 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-1.5 w-48 focus:outline-none" />
+          <div id="graph-type-filters" class="flex flex-wrap gap-1.5"></div>
+          <button onclick="resetGraphSelection()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">↺</button>
+        </div>
+      </div>
+
+      <div class="holo-card p-2 relative overflow-hidden">
+        <canvas id="knowledge-graph-canvas" class="w-full h-[540px] sm:h-[620px] rounded-xl bg-[#020612] block cursor-grab active:cursor-grabbing"></canvas>
+        <div id="graph-tooltip" class="hidden absolute pointer-events-none px-3 py-1.5 rounded-lg bg-slate-950/95 border border-sky-400/50 text-xs text-white shadow-xl z-20"></div>
+      </div>
+    </section>
+
+    <!-- NÄKYMÄ 5: KATSELUPOLUT & MARATONITYÖKALU -->
+    <section id="view-watch" class="hidden pb-16">
+      <div class="holo-card p-4 sm:p-5 mb-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 id="ui-watch-title" class="font-display text-lg font-bold text-white"></h2>
+            <span class="aurebesh-tag">◈ ⋔⏃⍀⏃⏁⊑⍜⋏</span>
+          </div>
+          <p id="ui-watch-subtitle" class="aurebesh-target text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-right">
+            <div id="watch-progress-text" class="font-display text-sm font-bold text-amber-300">0%</div>
+            <div id="watch-count-text" class="text-[11px] text-slate-400">0 / 25</div>
+          </div>
+          <div class="w-36 sm:w-48 h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+            <div id="watch-progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-amber-400 transition-all duration-300" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6 Katselupolun valintapainikkeet -->
+      <div id="watch-path-tabs" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5 mb-5"></div>
+
+      <!-- Valitun polun lista -->
+      <div id="watch-path-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- NÄKYMÄ 6: RÄÄTÄLÖITÄVÄ JULISTESTUDIO & 6 KERÄILYJULISTETTA -->
+    <section id="view-posters" class="hidden pb-16 space-y-8">
+      <!-- OSA A: CUSTOM POSTER STUDIO -->
+      <div class="holo-card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-3 border-b border-slate-800">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="ui-studio-title" class="font-display text-lg font-bold text-white"></h2>
+              <span class="aurebesh-tag">◈ ⌇⏁⎍⎅⟟⍜</span>
+            </div>
+            <p id="ui-studio-subtitle" class="aurebesh-target text-xs text-slate-400 mt-0.5"></p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Ohjaimet -->
+          <div class="lg:col-span-5 space-y-3.5">
+            <div>
+              <label id="lbl-studio-template" class="block text-xs font-semibold text-slate-300 mb-1"></label>
+              <select id="studio-template" onchange="updateCustomPosterPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></select>
+            </div>
+            <div id="studio-char-wrap" class="hidden">
+              <label id="lbl-studio-char" class="block text-xs font-semibold text-slate-300 mb-1"></label>
+              <select id="studio-char" onchange="updateCustomPosterPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+                <option value="Anakin Skywalker / Darth Vader">Anakin Skywalker / Darth Vader</option>
+                <option value="Luke Skywalker">Luke Skywalker</option>
+                <option value="Ahsoka Tano">Ahsoka Tano</option>
+                <option value="Obi-Wan Kenobi">Obi-Wan Kenobi</option>
+                <option value="Din Djarin & Grogu">Din Djarin &amp; Grogu</option>
+                <option value="Leia Organa">Leia Organa</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label id="lbl-studio-style" class="block text-xs font-semibold text-slate-300 mb-1"></label>
+                <select id="studio-style" onchange="updateCustomPosterPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+                  <option value="gold">Classic Gold</option>
+                  <option value="crimson">Dark Side Crimson</option>
+                  <option value="blueprint">Imperial Blueprint</option>
+                  <option value="beskar">Mandalorian Beskar</option>
+                </select>
+              </div>
+              <div>
+                <label id="lbl-studio-ratio" class="block text-xs font-semibold text-slate-300 mb-1"></label>
+                <select id="studio-ratio" onchange="updateCustomPosterPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+                  <option value="a3">A3 Print (1800×2600)</option>
+                  <option value="4k">4K Desktop (3840×2160)</option>
+                  <option value="phone">Phone Lock (1080×2340)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label id="lbl-studio-lang" class="block text-xs font-semibold text-slate-300 mb-1"></label>
+                <select id="studio-lang" onchange="updateCustomPosterPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+                  <option value="fi">Suomi (FI)</option>
+                  <option value="en">English (EN)</option>
+                </select>
+              </div>
+              <div>
+                <label id="lbl-studio-sub" class="block text-xs font-semibold text-slate-300 mb-1"></label>
+                <input id="studio-sub" type="text" oninput="updateCustomPosterPreview()" placeholder="May the Force..."
+                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+              </div>
+            </div>
+
+            <div class="pt-2 flex flex-wrap gap-2.5">
+              <button id="btn-studio-dl-png" onclick="downloadCustomPoster('png')" class="flex-1 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display text-xs font-bold transition shadow-lg"></button>
+              <button id="btn-studio-dl-svg" onclick="downloadCustomPoster('svg')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-display text-xs font-bold transition"></button>
+            </div>
+          </div>
+
+          <!-- Live esikatselu -->
+          <div class="lg:col-span-7 bg-[#02050d] rounded-xl border border-slate-800 p-4 flex items-center justify-center min-h-[360px]">
+            <div id="studio-preview-box" class="max-h-[460px] flex items-center justify-center overflow-hidden rounded-lg shadow-2xl"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- OSA B: 6 VALMISTA KERÄILYJULISTETTA -->
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="ui-gallery-title" class="font-display text-lg font-bold text-white"></h2>
+          <span class="text-xs font-mono text-amber-300">1800×2600 PNG &amp; SVG</span>
+        </div>
+        <div id="posters-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================================
+       AVATTAVA TIETOPANEELI (DETAIL DRAWER)
+       ========================================================================= -->
+  <div id="drawer-backdrop" onclick="closeDrawer()" class="fixed inset-0 bg-black/65 backdrop-blur-sm z-40 hidden"></div>
+  <aside id="detail-drawer" class="fixed top-0 right-0 h-full w-full sm:w-[470px] md:w-[540px] border-l border-slate-700/80 shadow-2xl z-50 translate-x-full flex flex-col">
+    <div class="p-4 sm:p-5 border-b border-slate-800 flex items-start justify-between gap-3 bg-black/40">
+      <div id="drawer-header-content" class="min-w-0"></div>
+      <button onclick="closeDrawer()" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition shrink-0">✕</button>
+    </div>
+    <div id="drawer-body" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-5 text-sm text-slate-300"></div>
+  </aside>
+
+  <!-- LIGHTBOX JULISTEILLE -->
+  <div id="poster-lightbox" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+    <div class="relative w-full max-w-4xl max-h-[94vh] flex flex-col bg-slate-950 border border-sky-500/40 rounded-2xl overflow-hidden shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-800 bg-slate-900/90">
+        <h3 id="lightbox-title" class="font-display text-sm sm:text-base font-bold text-white"></h3>
+        <div class="flex items-center gap-2">
+          <button id="lightbox-dl-png" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition"></button>
+          <button id="lightbox-dl-svg" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition"></button>
+          <button onclick="closeLightbox()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/30 text-slate-300 hover:text-white transition">✕</button>
+        </div>
+      </div>
+      <div id="lightbox-svg-container" class="flex-1 overflow-auto p-4 flex items-center justify-center bg-[#02050d]"></div>
+    </div>
+  </div>
+
+  <!-- TOAST-ILMOITUS -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl bg-slate-900/95 border border-sky-400/50 text-sky-100 text-xs font-semibold shadow-2xl flex items-center gap-2.5">
+    <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
+    <span id="toast-msg"></span>
+  </div>
+
+  <!-- =========================================================================
+       JAVASCRIPT: TÄHTITAIVAS, WEB AUDIO, DATA, 6 NÄKYMÄÄ & JULISTESTUDIO
+       ========================================================================= -->
+  <script>
+    // =========================================================================
+    // 1. WEB AUDIO API -SYNTETISOITU ÄÄNIMAISEMA
+    // =========================================================================
+    let audioCtx = null;
+    function playSound(type) {
+      if (!state.audioEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(680, now);
+          osc.frequency.exponentialRampToValueAtTime(1020, now + 0.045);
+          gain.gain.setValueAtTime(0.045, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+          osc.start(now); osc.stop(now + 0.06);
+        } else if (type === 'chime') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.18);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.start(now); osc.stop(now + 0.25);
+        } else if (type === 'hyperspace') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(110, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.22);
+          gain.gain.setValueAtTime(0.035, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now); osc.stop(now + 0.3);
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 2. ANIMOITU TÄHTITAIVAS + HYPERAVARUUSSIIRTYMÄ (CANVAS)
+    // =========================================================================
+    let hyperspaceBoost = 0;
+    function triggerHyperspace() { hyperspaceBoost = 1.0; }
+
+    (function initStarfield() {
+      const canvas = document.getElementById('starfield-canvas');
+      const ctx = canvas.getContext('2d');
+      let stars = [], w = 0, h = 0;
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+        const count = Math.min(240, Math.floor((w * h) / 6500));
+        stars = Array.from({ length: count }, () => ({
+          x: Math.random() * w, y: Math.random() * h,
+          r: Math.random() * 1.4 + 0.35, a: Math.random() * 0.7 + 0.2,
+          da: (Math.random() * 0.014 + 0.004) * (Math.random() < 0.5 ? 1 : -1),
+          vy: Math.random() * 0.14 + 0.03,
+          color: Math.random() < 0.16 ? '#93c5fd' : (Math.random() < 0.08 ? '#fde68a' : '#ffffff')
+        }));
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        const cx = w / 2, cy = h / 2;
+        if (hyperspaceBoost > 0.01) hyperspaceBoost *= 0.91; else hyperspaceBoost = 0;
+
+        for (const s of stars) {
+          s.a += s.da;
+          if (s.a > 0.95 || s.a < 0.15) s.da *= -1;
+          if (hyperspaceBoost > 0.02) {
+            const dx = s.x - cx, dy = s.y - cy;
+            const len = hyperspaceBoost * 0.18;
+            ctx.strokeStyle = s.color;
+            ctx.globalAlpha = Math.min(1, s.a + 0.2);
+            ctx.lineWidth = s.r * 1.2;
+            ctx.beginPath();
+            ctx.moveTo(s.x, s.y);
+            ctx.lineTo(s.x + dx * len, s.y + dy * len);
+            ctx.stroke();
+          } else {
+            s.y += s.vy;
+            if (s.y > h) { s.y = 0; s.x = Math.random() * w; }
+            ctx.globalAlpha = s.a;
+            ctx.fillStyle = s.color;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(draw);
+      }
+      window.addEventListener('resize', resize);
+      resize(); draw();
+    })();
+
+    // =========================================================================
+    // 3. KAKSIKIELISET KÄYTTÖLIITTYMÄTEKSTIT (FI / EN)
+    // =========================================================================
+    const UI = {
+      fi: {
+        siteTitle: 'Galaktinen Holocron-komentokeskus',
+        siteSubtitle: 'Holocron-arkisto · Kaanon, Kartta, Verkko & Julistestudio · 132 BBY – 35 ABY',
+        spoilerOn: 'Spoilerisuoja: PÄÄLLÄ',
+        spoilerOff: 'Spoilerisuoja: POIS',
+        revealSpoiler: 'Paljasta spoileri',
+        watched: 'Katsottu',
+        markWatched: 'Merkitse katsotuksi',
+        tabs: {
+          timeline: '1. Aikajana',
+          map: '2. Galaksin kartta',
+          tree: '3. Sukupuu & Esineet',
+          graph: '4. Kytkösverkko',
+          watch: '5. Katselupolut',
+          posters: '6. Julistestudio'
+        },
+        media: { all: 'Kaikki', movie: 'Elokuvat', series: 'Sarjat', game: 'Kaanon-pelit', anthology: 'Antologiat' },
+        allEras: '-- Kaikki aikakaudet --',
+        allChars: '-- Kaikki henkilöt --',
+        searchPlaceholder: 'Hae teosta, tapahtumaa, hahmoa...',
+        bannerPrefix: 'Korostettu henkilöpolku:',
+        bannerClear: 'Näytä kaikki',
+        openCard: 'Avaa →',
+        lanes: {
+          jedi: '1. Skywalker & Jedi-saaga',
+          rebel: '2. Tasavalta, Imperiumi & Kapina',
+          mando: '3. Mandalore & Alamaailma',
+          sith: '4. Voiman mystiikka & Pimeä puoli'
+        },
+        lanesShort: { jedi: 'Skywalker & Jedi', rebel: 'Imperiumi & Kapina', mando: 'Mandalore & Alamaailma', sith: 'Pimeä puoli' },
+        map: {
+          title: 'Interaktiivinen Galaksin Tähtikartta',
+          subtitle: 'Zoomaa rullalla, raahaa karttaa, vedä aikaliukusäädintä (132 BBY – 35 ABY) tai valitse teoksen matkareitti.',
+          allWorks: '-- Näytä teoksen matkareitti --',
+          reset: 'Nollaa',
+          routePrefix: 'Matkareitti:',
+          openWork: 'Avaa teos →',
+          powerTitle: 'Aikakauden voimasuhteet'
+        },
+        tree: {
+          title: 'Sukupuu, Mestari–Oppilas & Esineiden Kiertokulku',
+          subtitle: 'Tutki verilinjat, Jedi/Sith-koulutusketjut sekä ikonisten esineiden ja alusten omistajahistoria.',
+          subFamily: 'Verilinjat (Skywalker–Palpatine)',
+          subMasters: 'Mestari–oppilas-ketju',
+          subArtifacts: 'Esineiden & alusten kiertokulku'
+        },
+        graph: {
+          title: 'Dynaaminen Kytkösverkko (Knowledge Graph)',
+          subtitle: 'Raahaa solmuja, suodata tyypin mukaan tai klikkaa solmua nähdäksesi 1. ja 2. asteen kytkökset.',
+          searchPh: 'Etsi solmua...',
+          types: { character: 'Hahmot', planet: 'Planeetat', faction: 'Ryhmittymät', battle: 'Taistelut', artifact: 'Esineet' }
+        },
+        watch: {
+          title: 'Katselupolut & Maratonityökalu',
+          subtitle: 'Valitse katsomisjärjestys ja rastita nähdyt teokset. Edistyminen synkronoituu automaattisesti Spoilerisuojan kanssa.'
+        },
+        studio: {
+          title: 'Räätälöitävä Julistestudio (Custom Poster Studio)',
+          subtitle: 'Rakenna oma painokelpoinen juliste, 4K-taustakuva tai puhelimen lukitusnäyttö.',
+          template: 'Julisteen aihe / pohja',
+          char: 'Valitse hahmo',
+          style: 'Visuaalinen tyyli',
+          ratio: 'Kuvasuhde & resoluutio',
+          lang: 'Julisteen kieli',
+          sub: 'Oma alaotsikko (valinnainen)',
+          dlPng: 'Lataa Korkearesoluutio PNG',
+          dlSvg: 'Lataa SVG',
+          galleryTitle: '6 Valmista Keräilyjulistetta (FI & EN)',
+          previewBtn: 'Suurenna esikatselu',
+          toastGen: 'Luodaan korkearesoluutioista PNG-kuvaa...',
+          toastDone: 'Juliste ladattu!'
+        },
+        drawer: {
+          summary: 'Tiivistelmä',
+          events: 'Tärkeimmät tapahtumat',
+          planets: 'Planeetat (klikkaa karttaan)',
+          characters: 'Keskeiset henkilöt',
+          cause: '← Mistä tämä johtui?',
+          effect: 'Mihin tämä johti? →',
+          holocron: '✦ Holocron-arkisto: Syventävä tieto',
+          powerBalance: 'Aikakauden voimasuhteet',
+          battleCard: '⚔ Taktinen taistelutiivistelmä',
+          forces: 'Osapuolet',
+          commanders: 'Komentajat',
+          outcome: 'Lopputulos',
+          lightLabel: 'Jedi / Valo',
+          darkLabel: 'Imperiumi / Sith',
+          rebelLabel: 'Tasavalta / Kapina',
+          planetEvents: 'Keskeiset tapahtumat',
+          planetWorks: 'Teokset tällä planeetalla',
+          storyArc: 'Tarinakaari & Kytkökset',
+          keyWorks: 'Esiintyy teoksissa'
+        }
+      },
+      en: {
+        siteTitle: 'Galactic Holocron Command Center',
+        siteSubtitle: 'Holocron Archives · Canon, Map, Network & Poster Studio · 132 BBY – 35 ABY',
+        spoilerOn: 'Spoiler Shield: ON',
+        spoilerOff: 'Spoiler Shield: OFF',
+        revealSpoiler: 'Reveal Spoiler',
+        watched: 'Watched',
+        markWatched: 'Mark as Watched',
+        tabs: {
+          timeline: '1. Timeline',
+          map: '2. Galaxy Map',
+          tree: '3. Lineage & Artifacts',
+          graph: '4. Knowledge Graph',
+          watch: '5. Watch Orders',
+          posters: '6. Poster Studio'
+        },
+        media: { all: 'All', movie: 'Films', series: 'Series', game: 'Canon Games', anthology: 'Anthologies' },
+        allEras: '-- All Eras --',
+        allChars: '-- All Characters --',
+        searchPlaceholder: 'Search work, event, character...',
+        bannerPrefix: 'Highlighted character path:',
+        bannerClear: 'Show all',
+        openCard: 'Open →',
+        lanes: {
+          jedi: '1. Skywalker & Jedi Saga',
+          rebel: '2. Republic, Empire & Rebellion',
+          mando: '3. Mandalore & Underworld',
+          sith: '4. Force Mysticism & Dark Side'
+        },
+        lanesShort: { jedi: 'Skywalker & Jedi', rebel: 'Empire & Rebellion', mando: 'Mandalore & Underworld', sith: 'Dark Side' },
+        map: {
+          title: 'Interactive Galactic Star Chart',
+          subtitle: 'Scroll to zoom, drag to pan, scrub through time (132 BBY – 35 ABY), or trace a story route.',
+          allWorks: '-- Trace Movie / Series / Game Route --',
+          reset: 'Reset',
+          routePrefix: 'Travel Route:',
+          openWork: 'Open Work →',
+          powerTitle: 'Era Power Balance'
+        },
+        tree: {
+          title: 'Bloodlines, Masters & Artifact Tracker',
+          subtitle: 'Explore family trees, Jedi/Sith lineages, and the ownership history of iconic artifacts and starships.',
+          subFamily: 'Bloodlines (Skywalker–Palpatine)',
+          subMasters: 'Master–Apprentice Chain',
+          subArtifacts: 'Artifact & Starship Tracker'
+        },
+        graph: {
+          title: 'Dynamic Knowledge Graph',
+          subtitle: 'Drag nodes, filter by type, or click any node to highlight 1st & 2nd-degree galactic connections.',
+          searchPh: 'Search node...',
+          types: { character: 'Characters', planet: 'Planets', faction: 'Factions', battle: 'Battles', artifact: 'Artifacts' }
+        },
+        watch: {
+          title: 'Watch Order & Marathon Planner',
+          subtitle: 'Choose a curated watch path and check off completed works. Progress syncs automatically with the Spoiler Shield.'
+        },
+        studio: {
+          title: 'Custom Poster Studio',
+          subtitle: 'Design your own print-ready A3 poster, 4K desktop wallpaper, or phone lockscreen.',
+          template: 'Poster Subject / Template',
+          char: 'Select Character',
+          style: 'Visual Style',
+          ratio: 'Aspect Ratio & Resolution',
+          lang: 'Poster Language',
+          sub: 'Custom Subtitle (optional)',
+          dlPng: 'Download High-Res PNG',
+          dlSvg: 'Download SVG',
+          galleryTitle: '6 Ready-Made Collector Posters (EN & FI)',
+          previewBtn: 'Full Preview',
+          toastGen: 'Rendering High-Res PNG...',
+          toastDone: 'Poster downloaded!'
+        },
+        drawer: {
+          summary: 'Overview',
+          events: 'Key Events',
+          planets: 'Planets (click to view on Map)',
+          characters: 'Key Characters',
+          cause: '← Caused by',
+          effect: 'Led to →',
+          holocron: '✦ Holocron Archive: Deep Lore',
+          powerBalance: 'Era Power Balance',
+          battleCard: '⚔ Tactical Battle Summary',
+          forces: 'Forces',
+          commanders: 'Commanders',
+          outcome: 'Outcome',
+          lightLabel: 'Jedi / Light',
+          darkLabel: 'Empire / Sith',
+          rebelLabel: 'Republic / Rebels',
+          planetEvents: 'Major Historical Events',
+          planetWorks: 'Appearances on this World',
+          storyArc: 'Character Arc & Connections',
+          keyWorks: 'Featured Works'
+        }
+      }
+    };
+
+    // =========================================================================
+    // 4. LAAJENNETTU KAANON-DATA (25 TEOSTA: ELOKUVAT, SARJAT, PELIT, ANTOLOGIAT)
+    // =========================================================================
+    const ERAS = [
+      { id: 'high-republic', span: '132 BBY', power: { light: 92, dark: 12, rebel: 88 }, title: { fi: '1. Korkea Tasavalta', en: '1. The High Republic' }, desc: { fi: 'Jediritarikunnan kulta-ajan loppu ja pimeän puolen ensimmäiset varjot.', en: 'The twilight of the Jedi Golden Age and the first shadows of the Sith.' } },
+      { id: 'fall-of-jedi', span: '32–19 BBY', power: { light: 65, dark: 55, rebel: 70 }, title: { fi: '2. Jedien tuho', en: '2. Fall of the Jedi' }, desc: { fi: 'Kloonisodat, Tasavallan luhistuminen ja Darth Vaderin synty.', en: 'The Clone Wars, the collapse of the Republic, and the rise of Darth Vader.' } },
+      { id: 'reign-of-empire', span: '19–9 BBY', power: { light: 10, dark: 95, rebel: 18 }, title: { fi: '3. Imperiumin valtakausi', en: '3. Reign of the Empire' }, desc: { fi: 'Galaktinen Imperiumi lujittaa valtansa ja selviytyneitä jedejä metsästetään.', en: 'The Galactic Empire tightens its grip while surviving Jedi are hunted.' } },
+      { id: 'age-of-rebellion', span: '5 BBY – 4 ABY', power: { light: 28, dark: 82, rebel: 68 }, title: { fi: '4. Kapinan aika', en: '4. Age of Rebellion' }, desc: { fi: 'Kapinaliiton synty, Kuolemantähden tuho ja Galaktinen sisällissota.', en: 'The birth of the Rebel Alliance, the Death Star, and the Galactic Civil War.' } },
+      { id: 'new-republic', span: '9–12 ABY', power: { light: 45, dark: 32, rebel: 78 }, title: { fi: '5. Uusi Tasavalta', en: '5. The New Republic' }, desc: { fi: 'Imperiumin rippeet, Mandaloren vapautus ja Suuramiraali Thrawnin paluu.', en: 'Imperial remnants, the liberation of Mandalore, and Grand Admiral Thrawn’s return.' } },
+      { id: 'first-order', span: '34–35 ABY', power: { light: 40, dark: 78, rebel: 52 }, title: { fi: '6. Ensimmäisen ritarikunnan nousu', en: '6. Rise of the First Order' }, desc: { fi: 'Vastarinta taistelee Ensimmäistä ritarikuntaa ja keisarin paluuta vastaan.', en: 'The Resistance battles the First Order and the Emperor’s final return.' } }
+    ];
+
+    const LANES = {
+      jedi:  { color: '#38bdf8', badgeBg: 'bg-sky-500/15 text-sky-300 border-sky-500/35' },
+      rebel: { color: '#f97316', badgeBg: 'bg-orange-500/15 text-orange-300 border-orange-500/35' },
+      mando: { color: '#a855f7', badgeBg: 'bg-purple-500/15 text-purple-300 border-purple-500/35' },
+      sith:  { color: '#ef4444', badgeBg: 'bg-red-500/15 text-red-300 border-red-500/35' }
+    };
+
+    const TIMELINE_NODES = [
+      { id: 'acolyte', era: 'high-republic', lane: 'sith', type: 'series', release: 2024, yearNum: -132, date: '132 BBY',
+        title: { fi: 'The Acolyte', en: 'The Acolyte' }, planets: ['coruscant'], characters: ['Palpatine / Darth Sidious'],
+        summary: { fi: 'Jedimestari Sol tutkii jedien murhasarjaa, joka paljastaa salaisuuden menneisyydestä ja Qimirin nousun.', en: 'Jedi Master Sol investigates a crime spree uncovering a hidden past and a mysterious Dark Side master.' },
+        events: { fi: ['Osha ja Mae luodaan Voiman avulla Brendokilla.', 'Qimir surmaa jediryhmän Khofarilla.', 'Darth Plagueis tarkkailee varjoista.'], en: ['Twins Osha and Mae are created via a Force vergence.', 'The Stranger slaughters a Jedi strike team on Khofar.', 'Darth Plagueis watches from the shadows.'] },
+        causeText: { fi: 'Jedien ylimielisyys ja salailu Voiman poikkeamista.', en: 'Jedi hubris and secrecy over Force anomalies.' },
+        effectText: { fi: 'Heikentää jedien suhdetta senaattiin ja avaa tien Plagueisille.', en: 'Erodes Senate trust and paves the way for Darth Plagueis.' },
+        deepDive: { fi: 'Luolan varjoissa nähtävä Sith-lordi on Darth Plagueis, Palpatinen tuleva mestari.', en: 'The shadowy Sith Lord in the cave is Darth Plagueis, future master of Palpatine.' }
+      },
+      { id: 'tales-jedi', era: 'fall-of-jedi', lane: 'sith', type: 'anthology', release: 2022, yearNum: -68, date: '68–18 BBY',
+        title: { fi: 'Tales of the Jedi', en: 'Tales of the Jedi' }, planets: ['coruscant', 'naboo'], characters: ['Ahsoka Tano', 'Obi-Wan Kenobi', 'Palpatine / Darth Sidious'],
+        summary: { fi: 'Antologia syventää kreivi Dookun lankeamista pimeälle puolelle ja Ahsoka Tanon varhaisia vuosia.', en: 'Anthology exploring Count Dooku’s fall to the Dark Side and Ahsoka Tano’s early trials.' },
+        events: { fi: ['Dooku pettyy senaattiin ja liittyy Sidiousiin.', 'Dooku surmaa jedimestari Yaddlen.', 'Ahsoka käy läpi Anakinin selviytymiskoulutuksen.'], en: ['Dooku grows disillusioned and joins Sidious.', 'Dooku murders Jedi Master Yaddle.', 'Ahsoka endures Anakin’s survival training.'] },
+        causeText: { fi: 'Tasavallan korruptio ja Qui-Gon Jinnin kuolema.', en: 'Republic corruption and the death of Qui-Gon Jinn.' },
+        effectText: { fi: 'Dooku poistaa Kaminon arkistoista ja johtaa Separatisteja.', en: 'Dooku erases Kamino from the archives and leads the Separatists.' },
+        deepDive: { fi: 'Paljastaa tarkasti, miten Dooku valmisteli klooniarmeijan ennen Episodi II:ta.', en: 'Reveals exactly how Dooku set up the Clone Army before Episode II.' }
+      },
+      { id: 'ep1', era: 'fall-of-jedi', lane: 'jedi', type: 'movie', release: 1999, yearNum: -32, date: '32 BBY',
+        title: { fi: 'Episodi I: Pimeä uhka', en: 'Episode I: The Phantom Menace' }, planets: ['naboo', 'tatooine', 'coruscant'], characters: ['Anakin Skywalker / Darth Vader', 'Obi-Wan Kenobi', 'Palpatine / Darth Sidious', 'Darth Maul'],
+        summary: { fi: 'Naboon saarto paljastaa Sithien paluun. Qui-Gon Jinn löytää nuoren Anakin Skywalkerin Tatooinelta.', en: 'The Naboo blockade reveals the return of the Sith. Qui-Gon Jinn discovers young Anakin Skywalker.' },
+        events: { fi: ['Anakin vapautetaan Tatooinelta.', 'Darth Maul surmaa Qui-Gon Jinnin.', 'Palpatine valitaan ylikansleriksi.'], en: ['Anakin is freed on Tatooine.', 'Darth Maul kills Qui-Gon Jinn.', 'Palpatine is elected Supreme Chancellor.'] },
+        causeText: { fi: 'Darth Sidious masinoi Naboon kriisin päästäkseen ylikansleriksi.', en: 'Darth Sidious orchestrates the Naboo crisis to seize the Chancellorship.' },
+        effectText: { fi: 'Anakin aloittaa koulutuksensa Obi-Wanin oppilaana.', en: 'Anakin begins Jedi training under Obi-Wan.' },
+        deepDive: { fi: 'Qui-Gonin kuolema jätti Anakinin ilman isähahmoa, altistaen hänet Palpatinelle.', en: 'Qui-Gon’s death robbed Anakin of a father figure, leaving him vulnerable to Palpatine.' }
+      },
+      { id: 'ep2', era: 'fall-of-jedi', lane: 'jedi', type: 'movie', release: 2002, yearNum: -22, date: '22 BBY',
+        title: { fi: 'Episodi II: Kloonien hyökkäys', en: 'Episode II: Attack of the Clones' }, planets: ['coruscant', 'kamino', 'naboo', 'tatooine', 'geonosis'], characters: ['Anakin Skywalker / Darth Vader', 'Obi-Wan Kenobi', 'Palpatine / Darth Sidious'],
+        summary: { fi: 'Obi-Wan löytää klooniarmeijan Kaminolta, Geonosiksen taistelu aloittaa Kloonisodat, ja Anakin sekä Padmé avioituvat.', en: 'Obi-Wan discovers the Clone Army on Kamino, war erupts on Geonosis, and Anakin marries Padmé.' },
+        events: { fi: ['Klooniarmeija löydetään Kaminolta.', 'Anakin menettää äitinsä Tatooinella.', 'Geonosiksen taistelu aloittaa Kloonisodat.'], en: ['Clone Army discovered on Kamino.', 'Anakin loses his mother on Tatooine.', 'Battle of Geonosis ignites the Clone Wars.'] },
+        causeText: { fi: 'Separatistikriisi antaa Palpatinelle poikkeusvaltuudet.', en: 'The Separatist crisis grants Palpatine emergency powers.' },
+        effectText: { fi: 'Kolmivuotiset Kloonisodat syttyvät ympäri galaksia.', en: 'The three-year Clone Wars engulf the galaxy.' },
+        deepDive: { fi: 'Palpatine ohjasi sodan molempia osapuolia kulisseista.', en: 'Palpatine secretly controlled both sides of the war.' },
+        battle: { name: { fi: 'Geonosiksen taistelu', en: 'Battle of Geonosis' }, forces: { fi: 'Tasavallan kloonit & Jedit vs. CIS-droidiarmeija', en: 'Republic Clones & Jedi vs. CIS Droid Army' }, commanders: 'Yoda, Mace Windu vs. Count Dooku', outcome: { fi: 'Tasavallan voitto, Kloonisodat alkavat', en: 'Republic Victory, Clone Wars Begin' } }
+      },
+      { id: 'clone-wars', era: 'fall-of-jedi', lane: 'mando', type: 'series', release: 2008, yearNum: -21, date: '22–19 BBY',
+        title: { fi: 'The Clone Wars', en: 'The Clone Wars' }, planets: ['coruscant', 'kamino', 'mandalore'], characters: ['Anakin Skywalker / Darth Vader', 'Obi-Wan Kenobi', 'Ahsoka Tano', 'Darth Maul', 'Palpatine / Darth Sidious'],
+        summary: { fi: 'Anakin kouluttaa Ahsoka Tanoa, Darth Maul valloittaa Mandaloren ja kloonien estäjäsirut paljastuvat.', en: 'Anakin trains Ahsoka Tano, Darth Maul conquers Mandalore, and clone inhibitor chips are uncovered.' },
+        events: { fi: ['Ahsoka jättää jediritarikunnan.', 'Maul ottaa Mandaloren ja Darksaberin.', 'Mandaloren piiritys limittyy Episodi III:een.'], en: ['Ahsoka leaves the Jedi Order.', 'Maul claims Mandalore and the Darksaber.', 'Siege of Mandalore overlaps Episode III.'] },
+        causeText: { fi: 'Geonosiksen taistelu aloitti galaktisen sodan.', en: 'The Battle of Geonosis sparked galaxy-wide war.' },
+        effectText: { fi: 'Ahsokan lähtö murentaa Anakinin uskon jedeihin.', en: 'Ahsoka’s departure shatters Anakin’s faith in the Jedi.' },
+        deepDive: { fi: 'Seitsemännen kauden finaali tapahtuu minuutilleen samaan aikaan Sithin koston kanssa.', en: 'Season 7 finale unfolds simultaneously with Revenge of the Sith.' }
+      },
+      { id: 'tales-empire', era: 'reign-of-empire', lane: 'sith', type: 'anthology', release: 2024, yearNum: -20, date: '20 BBY – 9 ABY',
+        title: { fi: 'Tales of the Empire', en: 'Tales of the Empire' }, planets: ['coruscant', 'lothal'], characters: ['Anakin Skywalker / Darth Vader', 'Suuramiraali Thrawn'],
+        summary: { fi: 'Morgan Elsbethin ja entisen jedin Barriss Offeen matka Galaktisen Imperiumin palveluksessa.', en: 'Follows Morgan Elsbeth and former Jedi Barriss Offee through the rise of the Galactic Empire.' },
+        events: { fi: ['Morgan Elsbeth liittoutuu Thrawnin kanssa.', 'Barriss Offee värvätään Inkvisiittoriksi.', 'Barriss hylkää pimeän puolen ja auttaa pakolaisia.'], en: ['Morgan Elsbeth allies with Grand Admiral Thrawn.', 'Barriss Offee is recruited into the Inquisitorius.', 'Barriss rejects the Dark Side to help refugees.'] },
+        causeText: { fi: 'Dathomirin tuho ja Käsky 66.', en: 'The massacre of Dathomir and Order 66.' },
+        effectText: { fi: 'Rakentaa Imperiumin laivastoa ja selittää Morganin roolin Ahsokassa.', en: 'Builds the Imperial fleet and explains Morgan’s role in Ahsoka.' },
+        deepDive: { fi: 'Yhdistää Clone Warsin, Rebelsin ja Ahsokan toisiinsa Imperiumin näkökulmasta.', en: 'Bridges Clone Wars, Rebels, and Ahsoka from the Imperial perspective.' }
+      },
+      { id: 'ep3', era: 'fall-of-jedi', lane: 'jedi', type: 'movie', release: 2005, yearNum: -19, date: '19 BBY',
+        title: { fi: 'Episodi III: Sithin kosto', en: 'Episode III: Revenge of the Sith' }, planets: ['coruscant', 'mustafar', 'kashyyyk', 'alderaan', 'tatooine'], characters: ['Anakin Skywalker / Darth Vader', 'Obi-Wan Kenobi', 'Palpatine / Darth Sidious', 'Luke Skywalker', 'Leia Organa'],
+        summary: { fi: 'Käsky 66 tuhoaa jediritarikunnan, Anakin kääntyy Darth Vaderiksi ja Imperiumi perustetaan.', en: 'Order 66 wipes out the Jedi Order, Anakin falls as Darth Vader, and the Empire is born.' },
+        events: { fi: ['Käsky 66 tuhoaa jedit.', 'Obi-Wan kukistaa Vaderin Mustafarilla.', 'Luke viedään Tatooinelle ja Leia Alderaanille.'], en: ['Order 66 decimates the Jedi.', 'Obi-Wan defeats Vader on Mustafar.', 'Luke is hidden on Tatooine and Leia on Alderaan.'] },
+        causeText: { fi: 'Kloonisodat ja pelko Padmén kuolemasta.', en: 'The Clone Wars and fear of Padmé’s death.' },
+        effectText: { fi: 'Galaktinen Imperiumi syntyy ja Pimeä aika alkaa.', en: 'The Galactic Empire rises, launching the Dark Times.' },
+        deepDive: { fi: 'Koko Star Wars -saagan keskeisin vedenjakaja.', en: 'The pivotal nexus of the entire Star Wars saga.' }
+      },
+      { id: 'bad-batch', era: 'reign-of-empire', lane: 'mando', type: 'series', release: 2021, yearNum: -18, date: '19–18 BBY',
+        title: { fi: 'The Bad Batch', en: 'The Bad Batch' }, planets: ['kamino', 'coruscant'], characters: ['Palpatine / Darth Sidious'],
+        summary: { fi: 'Klooni-iskuryhmä 99 suojelee Omegaa, kun Imperiumi tuhoaa Kaminon ja aloittaa Projekti Nekromantin.', en: 'Clone Force 99 protects Omega as the Empire destroys Kamino and launches Project Necromancer.' },
+        events: { fi: ['Kaminon kloonauslaitokset tuhotaan.', 'Projekti Nekromantti tutkii M-luvun kloonausta.', 'Omega pelastetaan Tantiss-vuorelta.'], en: ['Tipoca City on Kamino is destroyed.', 'Project Necromancer tests M-count cloning.', 'Omega is rescued from Mount Tantiss.'] },
+        causeText: { fi: 'Imperiumi korvaa kloonit iskusotilailla.', en: 'The Empire phases out clones for Stormtroopers.' },
+        effectText: { fi: 'Luo sillan keisarin kloonaukseen Mandalorianissa ja Episodi IX:ssä.', en: 'Directly links to Imperial cloning in The Mandalorian and Episode IX.' },
+        deepDive: { fi: 'Osoittaa Palpatinen valmistelleen kloonaustaan heti Imperiumin alusta.', en: 'Proves Palpatine began cloning immortality plans at the dawn of the Empire.' }
+      },
+      { id: 'fallen-order', era: 'reign-of-empire', lane: 'jedi', type: 'game', release: 2019, yearNum: -14, date: '14 BBY',
+        title: { fi: 'Jedi: Fallen Order', en: 'Jedi: Fallen Order' }, planets: ['kashyyyk'], characters: ['Cal Kestis', 'Anakin Skywalker / Darth Vader'],
+        summary: { fi: 'Käsky 66:sta selvinnyt padawan Cal Kestis ja Cere Junda etsivät holocronia, joka sisältää Voimaherkkien lasten nimet.', en: 'Order 66 survivor Cal Kestis and Cere Junda seek a holocron listing Force-sensitive children.' },
+        events: { fi: ['Cal yhdistyy uudelleen Voimaan ja rakentaa valomiekkansa.', 'Taistelu Toista Siskoa (Trilla) vastaan.', 'Cal tuhoaa holocronin suojellakseen lapsia Vaderilta.'], en: ['Cal reconnects with the Force and builds his lightsaber.', 'Duel against the Second Sister (Trilla).', 'Cal destroys the holocron to protect the children from Vader.'] },
+        causeText: { fi: 'Käsky 66 ja Inkvisiittorien jedijahti.', en: 'Order 66 and the Inquisitorius Jedi purge.' },
+        effectText: { fi: 'Cal Kestisistä tulee Imperiumin etsityin kapinallisjedi.', en: 'Cal Kestis becomes a prime target of the Empire.' },
+        deepDive: { fi: 'Kaanon-peli, joka esittelee BD-1:n, Mantis-aluksen ja Inkvisiittorien linnoituksen Nurilla.', en: 'Canon story game introducing BD-1, the Mantis crew, and Fortress Inquisitorius.' }
+      },
+      { id: 'solo', era: 'reign-of-empire', lane: 'mando', type: 'movie', release: 2018, yearNum: -10, date: '13–10 BBY',
+        title: { fi: 'Solo: A Star Wars Story', en: 'Solo: A Star Wars Story' }, planets: ['tatooine'], characters: ['Han Solo', 'Darth Maul'],
+        summary: { fi: 'Nuori Han Solo ystävystyy Chewbaccan kanssa, voittaa Millennium Falconin ja kohtaa Darth Maulin Crimson Dawnin.', en: 'Young Han Solo befriends Chewbacca, wins the Millennium Falcon, and crosses Darth Maul’s Crimson Dawn.' },
+        events: { fi: ['Kesselin kierros alle 12 parsekissa.', 'Han voittaa Millennium Falconin Landolta.', 'Darth Maul paljastuu Crimson Dawnin johtajaksi.'], en: ['Kessel Run in under 12 parsecs.', 'Han wins the Millennium Falcon from Lando.', 'Darth Maul revealed as leader of Crimson Dawn.'] },
+        causeText: { fi: 'Imperiumin sorto Corellialla ajaa Hanin alamaailmaan.', en: 'Imperial oppression on Corellia pushes Han into smuggling.' },
+        effectText: { fi: 'Han saa Falconin ja maineen ennen Episodi IV:ää.', en: 'Han gains the Falcon and his smuggler reputation.' },
+        deepDive: { fi: 'Enfys Nestin ryhmä rahoitti varhaisimpia kapinasoluja.', en: 'Enfys Nest’s Cloud-Riders funded the earliest Rebel cells.' }
+      },
+      { id: 'obi-wan', era: 'reign-of-empire', lane: 'jedi', type: 'series', release: 2022, yearNum: -9, date: '9 BBY',
+        title: { fi: 'Obi-Wan Kenobi', en: 'Obi-Wan Kenobi' }, planets: ['tatooine', 'alderaan', 'mustafar'], characters: ['Obi-Wan Kenobi', 'Anakin Skywalker / Darth Vader', 'Leia Organa', 'Luke Skywalker'],
+        summary: { fi: 'Obi-Wan pelastaa siepatun prinsessa Leian ja kohtaa Darth Vaderin uudelleen.', en: 'Obi-Wan rescues young Princess Leia and confronts Darth Vader once more.' },
+        events: { fi: ['Inkvisiittori Reva sieppaa 10-vuotiaan Leian.', 'Obi-Wan voittaa Vaderin kaksintaistelussa.', 'Qui-Gon Jinnin Voimahaamu ilmestyy Obi-Wanille.'], en: ['Inquisitor Reva kidnaps 10-year-old Leia.', 'Obi-Wan defeats Vader in a rematch.', 'Qui-Gon Jinn’s Force spirit appears to Obi-Wan.'] },
+        causeText: { fi: 'Mustafarin traumat ja Inkvisiittorien metsästys.', en: 'Trauma of Mustafar and the Inquisitor hunt.' },
+        effectText: { fi: 'Obi-Wan palauttaa uskonsa Voimaan ja Leian luottamuksen.', en: 'Obi-Wan regains his faith in the Force and Leia’s trust.' },
+        deepDive: { fi: '"Polku" (The Hidden Path) salakuljetti Voimaherkkiä turvaan.', en: 'The Hidden Path smuggled Force-sensitives away from the Empire.' }
+      },
+      { id: 'survivor', era: 'reign-of-empire', lane: 'jedi', type: 'game', release: 2023, yearNum: -9, date: '9 BBY',
+        title: { fi: 'Jedi: Survivor', en: 'Jedi: Survivor' }, planets: ['coruscant', 'koboh'], characters: ['Cal Kestis', 'Anakin Skywalker / Darth Vader'],
+        summary: { fi: 'Cal Kestis etsii piilotettua Tanalorr-planeettaa turvapaikaksi Imperiumilta ja kohtaa muinaisen Korkean Tasavallan jedin.', en: 'Cal Kestis searches for the hidden world of Tanalorr as a sanctuary from the Empire.' },
+        events: { fi: ['Cal tutkii Kobohia ja löytää Dagan Geran.', 'Darth Vader hyökkää Jedhan Polku-tukikohtaan.', 'Cal avaa reitin Tanalorriin.'], en: ['Cal explores Koboh and awakens Dagan Gera.', 'Darth Vader assaults the Hidden Path base on Jedha.', 'Cal unlocks the path to Tanalorr.'] },
+        causeText: { fi: 'Imperiumin ote kiristyy viisi vuotta Fallen Orderin jälkeen.', en: 'Imperial grip tightens five years after Fallen Order.' },
+        effectText: { fi: 'Tanalorrista tulee Polun uusi salainen turvapaikka.', en: 'Tanalorr becomes a hidden refuge for the Path.' },
+        deepDive: { fi: 'Yhdistää Korkean Tasavallan teknologian ja Imperiumin aikakauden selviytymistaistelun.', en: 'Connects High Republic lore directly with Imperial-era survival.' }
+      },
+      { id: 'andor', era: 'age-of-rebellion', lane: 'rebel', type: 'series', release: 2022, yearNum: -5, date: '5–1 BBY',
+        title: { fi: 'Andor (Kaudet 1–2)', en: 'Andor (Seasons 1–2)' }, planets: ['coruscant', 'yavin4'], characters: ['Cassian Andor'],
+        summary: { fi: 'Cassian Andorista kasvaa Kapinaliiton avainvakooja Mon Mothman ja Luthen Raelin rakentaessa vastarintaa.', en: 'Cassian Andor becomes a key Rebel spy as Mon Mothma and Luthen Rael build the Rebellion.' },
+        events: { fi: ['Aldhanin ryöstö sytyttää kapinan kipinän.', 'Narkina 5 -vankilapako paljastaa Kuolemantähden osat.', 'Kapinasolut yhdistyvät Yavin 4:llä.'], en: ['Aldhani heist sparks Imperial crackdown.', 'Narkina 5 prison break reveals Death Star parts.', 'Rebel cells unite at Yavin 4.'] },
+        causeText: { fi: 'Imperiumin arkipäiväinen sorto ja ISB:n valvonta.', en: 'Everyday Imperial tyranny and ISB surveillance.' },
+        effectText: { fi: 'Johtaa suoraan Rogue Onen ensimmäiseen kohtaukseen.', en: 'Leads directly into the opening scene of Rogue One.' },
+        deepDive: { fi: 'Näyttää realistisesti, miten poliittinen ja maanalainen kapina syntyi.', en: 'Grounds the birth of the Rebellion in political espionage and sacrifice.' }
+      },
+      { id: 'rebels', era: 'age-of-rebellion', lane: 'mando', type: 'series', release: 2014, yearNum: -4, date: '5–1 BBY',
+        title: { fi: 'Star Wars Rebels', en: 'Star Wars Rebels' }, planets: ['lothal', 'mandalore', 'tatooine', 'yavin4'], characters: ['Ahsoka Tano', 'Anakin Skywalker / Darth Vader', 'Obi-Wan Kenobi', 'Darth Maul', 'Suuramiraali Thrawn', 'Leia Organa'],
+        summary: { fi: 'Ghost-miehistö, Kanan Jarrus ja Ezra Bridger vapauttavat Lothalin ja taistelevat Suuramiraali Thrawnia vastaan.', en: 'The Ghost crew, Kanan Jarrus, and Ezra Bridger liberate Lothal and battle Grand Admiral Thrawn.' },
+        events: { fi: ['Ahsoka kohtaa Vaderin Malachorilla.', 'Obi-Wan päättää Maulin tarinan Tatooinella.', 'Ezra karkottaa Thrawnin toiseen galaksiin.'], en: ['Ahsoka duels Vader on Malachor.', 'Obi-Wan ends Maul’s quest on Tatooine.', 'Ezra exiles Thrawn to another galaxy.'] },
+        causeText: { fi: 'Imperiumin miehitys Lothalilla.', en: 'Imperial occupation of Lothal.' },
+        effectText: { fi: 'Käynnistää Ahsoka-sarjan juonen vuosia myöhemmin.', en: 'Sets the stage for the Ahsoka series years later.' },
+        deepDive: { fi: 'Esittelee Maailmojen välisen maailman ja Darksaberin siirtymisen Bo-Katanille.', en: 'Introduces the World Between Worlds and the Darksaber passing to Bo-Katan.' }
+      },
+      { id: 'rogue-one', era: 'age-of-rebellion', lane: 'rebel', type: 'movie', release: 2016, yearNum: 0, date: '0 BBY',
+        title: { fi: 'Rogue One: A Star Wars Story', en: 'Rogue One: A Star Wars Story' }, planets: ['yavin4', 'mustafar', 'scarif'], characters: ['Cassian Andor', 'Anakin Skywalker / Darth Vader', 'Leia Organa'],
+        summary: { fi: 'Jyn Erso ja Cassian Andor varastavat Kuolemantähden piirustukset Scarifin taistelussa.', en: 'Jyn Erso and Cassian Andor steal the Death Star plans in the Battle of Scarif.' },
+        events: { fi: ['Galen Erso paljastaa Kuolemantähden heikkouden.', 'Scarifin taistelu tuo Kapinalle ensimmäisen suuren voiton.', 'Piirustukset päätyvät prinsessa Leialle.'], en: ['Galen Erso reveals the Death Star flaw.', 'Battle of Scarif marks the Alliance’s first major victory.', 'Plans reach Princess Leia.'] },
+        causeText: { fi: 'Kapinan tiedustelutiedot Imperiumin superaseesta.', en: 'Rebel intelligence on the Imperial superweapon.' },
+        effectText: { fi: 'Päättyy minuutteja ennen Episodi IV:n alkua.', en: 'Ends minutes before Episode IV begins.' },
+        deepDive: { fi: 'Yhdistää Andorin, Rebelsin ja vuoden 1977 klassikon saumattomasti.', en: 'Seamlessly bridges Andor, Rebels, and the 1977 original film.' },
+        battle: { name: { fi: 'Scarifin taistelu', en: 'Battle of Scarif' }, forces: { fi: 'Kapinaliiton laivasto vs. Imperiumin varuskunta', en: 'Rebel Fleet vs. Imperial Garrison' }, commanders: 'Adm. Raddus, Jyn Erso vs. Director Krennic, Darth Vader', outcome: { fi: 'Piirustukset varastetaan, Rogue One kaatuu', en: 'Plans Stolen, Rogue One Sacrificed' } }
+      },
+      { id: 'ep4', era: 'age-of-rebellion', lane: 'jedi', type: 'movie', release: 1977, yearNum: 0, date: '0 BBY / 0 ABY',
+        title: { fi: 'Episodi IV: Uusi toivo', en: 'Episode IV: A New Hope' }, planets: ['tatooine', 'alderaan', 'yavin4'], characters: ['Luke Skywalker', 'Leia Organa', 'Han Solo', 'Obi-Wan Kenobi', 'Anakin Skywalker / Darth Vader'],
+        summary: { fi: 'Luke Skywalker, Obi-Wan ja Han Solo pelastavat Leian ja tuhoavat Kuolemantähden Yavinin taistelussa.', en: 'Luke Skywalker, Obi-Wan, and Han Solo rescue Leia and destroy the Death Star at Yavin.' },
+        events: { fi: ['Alderaan tuhotaan Kuolemantähdellä.', 'Obi-Wan uhraa itsensä Vaderia vastaan.', 'Luke tuhoaa Kuolemantähden (0 BBY/ABY).'], en: ['Alderaan destroyed by the Death Star.', 'Obi-Wan sacrifices himself against Vader.', 'Luke destroys the Death Star (0 BBY/ABY).'] },
+        causeText: { fi: 'Rogue One toi piirustukset prinsessa Leialle.', en: 'Rogue One delivered the plans to Princess Leia.' },
+        effectText: { fi: 'Galaktinen sisällissota kiihtyy ja Vader etsii Lukea.', en: 'Galactic Civil War escalates as Vader hunts Luke.' },
+        deepDive: { fi: 'Yavinin taistelu on Star Wars -ajanlaskun nollapiste.', en: 'The Battle of Yavin is Year Zero of the galactic calendar.' },
+        battle: { name: { fi: 'Yavinin taistelu', en: 'Battle of Yavin' }, forces: { fi: 'Kapinan X- ja Y-Wingit vs. Kuolemantähti I', en: 'Rebel Starfighters vs. Death Star I' }, commanders: 'Gen. Dodonna, Luke Skywalker vs. Grand Moff Tarkin', outcome: { fi: 'Kuolemantähti tuhotaan (0 BBY/ABY)', en: 'Death Star Destroyed (0 BBY/ABY)' } }
+      },
+      { id: 'ep5', era: 'age-of-rebellion', lane: 'jedi', type: 'movie', release: 1980, yearNum: 3, date: '3 ABY',
+        title: { fi: 'Episodi V: Imperiumin vastaisku', en: 'Episode V: The Empire Strikes Back' }, planets: ['hoth', 'dagobah', 'bespin'], characters: ['Luke Skywalker', 'Leia Organa', 'Han Solo', 'Obi-Wan Kenobi', 'Anakin Skywalker / Darth Vader', 'Palpatine / Darth Sidious'],
+        summary: { fi: 'Imperiumi iskee Hothille. Luke kouluttautuu Yodan opissa Dagobahilla, ja Vader paljastaa totuuden Bespinillä.', en: 'The Empire strikes Hoth. Luke trains with Yoda on Dagobah, and Vader reveals his identity on Bespin.' },
+        events: { fi: ['Hothin taistelu hajottaa Kapinaliiton.', 'Yoda kouluttaa Lukea Dagobahilla.', 'Han jäädytetään karboniittiin; Vader on Luken isä.'], en: ['Battle of Hoth scatters the Rebellion.', 'Yoda trains Luke on Dagobah.', 'Han frozen in carbonite; Vader reveals he is Luke’s father.'] },
+        causeText: { fi: 'Imperiumin vastahyökkäys Kuolemantähden tuhon jälkeen.', en: 'Imperial counterattack after the Death Star’s destruction.' },
+        effectText: { fi: 'Sankarit suuntaavat Tatooinelle pelastamaan Han Soloa.', en: 'Heroes head to Tatooine to rescue Han Solo.' },
+        deepDive: { fi: 'Boba Fett toimittaa Han Solon Jabba the Huttille.', en: 'Boba Fett delivers Han Solo to Jabba the Hutt.' },
+        battle: { name: { fi: 'Hothin taistelu', en: 'Battle of Hoth' }, forces: { fi: 'Echo-tukikohta vs. Imperiumin AT-AT-joukot', en: 'Echo Base vs. Imperial Blizzard Force' }, commanders: 'Leia Organa vs. Darth Vader, Gen. Veers', outcome: { fi: 'Imperiumin taktinen voitto, Kapina evakuoituu', en: 'Imperial Victory, Rebels Evacuate' } }
+      },
+      { id: 'outlaws', era: 'age-of-rebellion', lane: 'mando', type: 'game', release: 2024, yearNum: 3, date: '3 ABY',
+        title: { fi: 'Star Wars Outlaws', en: 'Star Wars Outlaws' }, planets: ['toshara', 'tatooine'], characters: ['Han Solo'],
+        summary: { fi: 'Lainsuojaton Kay Vess ja Nix navigoivat rikossyndikaattien (Pyke, Crimson Dawn, Hutt) välillä Imperiumin vastaiskun ja Jedin paluun välissä.', en: 'Scoundrel Kay Vess and Nix navigate galactic crime syndicates between Episodes V and VI.' },
+        events: { fi: ['Kay Vess pakenee Canto Bightilta Tosharaan.', 'Syndikaattien valtataistelu Ulkokehällä.', 'Suuri ryöstö Zerek Beshiä vastaan.'], en: ['Kay Vess flees Canto Bight to Toshara.', 'Syndicate power struggles in the Outer Rim.', 'Heist against the Zerek Besh syndicate.'] },
+        causeText: { fi: 'Sisällissota antaa rikossyndikaateille kulta-ajan.', en: 'The Galactic Civil War creates a golden age for syndicates.' },
+        effectText: { fi: 'Syventää galaksin alamaailmaa ennen Episodi VI:ta.', en: 'Expands the galactic underworld ahead of Episode VI.' },
+        deepDive: { fi: 'Ensimmäinen avoimen maailman Star Wars -kaanonpeli, jossa nähdään karboniittiin jäädytetty Han Solo Jabban palatsissa.', en: 'First open-world Star Wars canon game, featuring Han Solo in carbonite at Jabba’s Palace.' }
+      },
+      { id: 'ep6', era: 'age-of-rebellion', lane: 'jedi', type: 'movie', release: 1983, yearNum: 4, date: '4 ABY',
+        title: { fi: 'Episodi VI: Jedin paluu', en: 'Episode VI: Return of the Jedi' }, planets: ['tatooine', 'dagobah', 'endor'], characters: ['Luke Skywalker', 'Leia Organa', 'Han Solo', 'Obi-Wan Kenobi', 'Anakin Skywalker / Darth Vader', 'Palpatine / Darth Sidious'],
+        summary: { fi: 'Han pelastetaan, toinen Kuolemantähti tuhotaan Endorilla ja lunastettu Anakin kukistaa Palpatinen.', en: 'Han is rescued, the second Death Star falls at Endor, and a redeemed Anakin defeats Palpatine.' },
+        events: { fi: ['Luke ja Leia saavat tietää olevansa kaksosia.', 'Anakin palaa valoisalle puolelle.', 'Imperiumi luhistuu Endorin taistelun jälkeen.'], en: ['Luke and Leia learn they are twins.', 'Anakin returns to the Light Side.', 'The Empire collapses after Endor.'] },
+        causeText: { fi: 'Tieto toisen Kuolemantähden rakentamisesta.', en: 'Intelligence on the second Death Star.' },
+        effectText: { fi: 'Uusi Tasavalta perustetaan.', en: 'The New Republic is established.' },
+        deepDive: { fi: 'Keisarin kuolema käynnistää hänen salaisen kloonaussuunnitelmansa Exegolilla.', en: 'The Emperor’s death triggers his cloning contingency on Exegol.' },
+        battle: { name: { fi: 'Endorin taistelu', en: 'Battle of Endor' }, forces: { fi: 'Kapinaliitto & Ewokit vs. Imperiumin laivasto', en: 'Rebel Alliance & Ewoks vs. Imperial Fleet' }, commanders: 'Adm. Ackbar, Lando, Han vs. Emperor Palpatine', outcome: { fi: 'Kuolemantähti II & Keisari tuhotaan', en: 'Death Star II & Emperor Destroyed' } }
+      },
+      { id: 'mandalorian', era: 'new-republic', lane: 'mando', type: 'series', release: 2019, yearNum: 9, date: '9–11 ABY',
+        title: { fi: 'The Mandalorian (Kaudet 1–3)', en: 'The Mandalorian (Seasons 1–3)' }, planets: ['tatooine', 'mandalore', 'coruscant'], characters: ['Din Djarin & Grogu', 'Ahsoka Tano', 'Luke Skywalker'],
+        summary: { fi: 'Din Djarin suojelee Groguta Imperiumin rippeiltä ja auttaa vapauttamaan Mandaloren.', en: 'Din Djarin protects Grogu from Imperial remnants and helps liberate Mandalore.' },
+        events: { fi: ['Moff Gideon jahtaa Groguta kloonauskokeisiin.', 'Luke Skywalker pelastaa Grogun.', 'Bo-Katan ja Din Djarin vapauttavat Mandaloren.'], en: ['Moff Gideon hunts Grogu for cloning.', 'Luke Skywalker rescues Grogu.', 'Bo-Katan and Din Djarin liberate Mandalore.'] },
+        causeText: { fi: 'Imperiumin romahdus jätti Ulkokehän sotaherroille.', en: 'The Empire’s fall left the Outer Rim to warlords.' },
+        effectText: { fi: 'Mandalore vapautetaan ja Varjoneuvosto valmistelee Thrawnin paluuta.', en: 'Mandalore is reclaimed as the Shadow Council awaits Thrawn.' },
+        deepDive: { fi: 'Varjoneuvosto yhdistää Bad Batchin Projekti Nekromantin ja Ahsokan.', en: 'The Shadow Council connects Project Necromancer and Ahsoka.' }
+      },
+      { id: 'boba-fett', era: 'new-republic', lane: 'mando', type: 'series', release: 2021, yearNum: 9, date: '9 ABY',
+        title: { fi: 'The Book of Boba Fett', en: 'The Book of Boba Fett' }, planets: ['tatooine'], characters: ['Din Djarin & Grogu', 'Luke Skywalker', 'Ahsoka Tano'],
+        summary: { fi: 'Boba Fett ottaa haltuunsa Tatooinen alamaailman, ja Grogu valitsee paluun Din Djarinin luo.', en: 'Boba Fett claims Tatooine’s underworld while Grogu chooses to reunite with Din Djarin.' },
+        events: { fi: ['Boba Fett puolustaa Mos Espaa Pyke-syndikaatilta.', 'Grogu valitsee beskar-panssarin Luken valomiekan sijaan.', 'Boba kukistaa Cad Banen.'], en: ['Boba defends Mos Espa from the Pykes.', 'Grogu chooses beskar armor over Luke’s lightsaber.', 'Boba defeats Cad Bane.'] },
+        causeText: { fi: 'Jabba the Huttin kuolema jätti valtatyhjiön.', en: 'Jabba’s death left a power vacuum on Tatooine.' },
+        effectText: { fi: 'Yhdistää Din Djarinin ja Grogun ennen 3. kautta.', en: 'Reunites Din Djarin and Grogu before Season 3.' },
+        deepDive: { fi: 'Näyttää Luken rakentamassa jeditemppeliään.', en: 'Shows Luke building his new Jedi temple.' }
+      },
+      { id: 'ahsoka', era: 'new-republic', lane: 'mando', type: 'series', release: 2023, yearNum: 11, date: '11 ABY',
+        title: { fi: 'Ahsoka', en: 'Ahsoka' }, planets: ['lothal', 'coruscant'], characters: ['Ahsoka Tano', 'Suuramiraali Thrawn', 'Anakin Skywalker / Darth Vader'],
+        summary: { fi: 'Ahsoka ja Sabine etsivät Ezra Bridgeriä ja yrittävät estää Suuramiraali Thrawnin paluun.', en: 'Ahsoka and Sabine search for Ezra Bridger while trying to stop Grand Admiral Thrawn’s return.' },
+        events: { fi: ['Ahsoka kohtaa Anakinin Maailmojen välisessä maailmassa.', 'Ezra ja Thrawn palaavat kotigalaksiin.', 'Ahsoka ja Sabine jäävät Peridealle.'], en: ['Ahsoka meets Anakin in the World Between Worlds.', 'Ezra and Thrawn return to the main galaxy.', 'Ahsoka and Sabine are stranded on Peridea.'] },
+        causeText: { fi: 'Rebelsin lopussa Ezra ja Thrawn katosivat toiseen galaksiin.', en: 'Ezra and Thrawn vanished at the end of Rebels.' },
+        effectText: { fi: 'Thrawnin paluu uhkaa koko Uutta Tasavaltaa.', en: 'Thrawn’s return threatens the entire New Republic.' },
+        deepDive: { fi: 'Baylan Skollin löydöt Peridealla viittaavat Mortis-jumaliin.', en: 'Baylan Skoll’s discovery points to the Mortis Gods.' }
+      },
+      { id: 'ep7', era: 'first-order', lane: 'jedi', type: 'movie', release: 2015, yearNum: 34, date: '34 ABY',
+        title: { fi: 'Episodi VII: The Force Awakens', en: 'Episode VII: The Force Awakens' }, planets: ['jakku', 'takodana'], characters: ['Rey', 'Ben Solo / Kylo Ren', 'Han Solo', 'Leia Organa', 'Luke Skywalker'],
+        summary: { fi: 'Rey, Finn ja Han Solo etsivät Lukea, kun Ensimmäinen ritarikunta tuhoaa Uuden Tasavallan.', en: 'Rey, Finn, and Han Solo search for Luke as the First Order destroys the New Republic.' },
+        events: { fi: ['Tähdentappajatukikohta tuhoaa Hosnianin järjestelmän.', 'Kylo Ren surmaa Han Solon.', 'Rey herättää Voiman ja löytää Luken Ahch-Tolta.'], en: ['Starkiller Base destroys the Hosnian System.', 'Kylo Ren kills Han Solo.', 'Rey awakens to the Force and finds Luke on Ahch-To.'] },
+        causeText: { fi: 'Ben Solon lankeaminen ajoi Luken maanpakoon.', en: 'Ben Solo’s fall drove Luke into exile.' },
+        effectText: { fi: 'Vastarinta jää yksin taistelemaan.', en: 'The Resistance is left to fight alone.' },
+        deepDive: { fi: 'Maz Kanata säilytti Anakinin/Luken valosapelia Takodanalla.', en: 'Maz Kanata kept the Skywalker lightsaber on Takodana.' }
+      },
+      { id: 'ep8', era: 'first-order', lane: 'jedi', type: 'movie', release: 2017, yearNum: 34, date: '34 ABY',
+        title: { fi: 'Episodi VIII: The Last Jedi', en: 'Episode VIII: The Last Jedi' }, planets: ['ahch-to'], characters: ['Rey', 'Ben Solo / Kylo Ren', 'Luke Skywalker', 'Leia Organa'],
+        summary: { fi: 'Rey kouluttautuu Luken luona Ahch-Tolla, Kylo Ren syrjäyttää Snoken, ja Luke pelastaa Vastarinnan.', en: 'Rey trains with Luke on Ahch-To, Kylo Ren overthrows Snoke, and Luke saves the Resistance.' },
+        events: { fi: ['Kylo Ren surmaa Snoken.', 'Luke projisoi itsensä Craitille ja yhtyy Voimaan.', 'Vastarinnan kipinä leviää galaksiin.'], en: ['Kylo Ren kills Snoke.', 'Luke projects himself to Crait and becomes one with the Force.', 'The spark of hope spreads.'] },
+        causeText: { fi: 'Ensimmäisen ritarikunnan vastahyökkäys.', en: 'First Order’s relentless pursuit.' },
+        effectText: { fi: 'Leia kouluttaa Reytä eteenpäin.', en: 'Leia continues Rey’s Jedi training.' },
+        deepDive: { fi: 'Ahch-To on kaikkein ensimmäisen jeditemppelin sijaintipaikka.', en: 'Ahch-To is home to the very first Jedi Temple.' }
+      },
+      { id: 'ep9', era: 'first-order', lane: 'sith', type: 'movie', release: 2019, yearNum: 35, date: '35 ABY',
+        title: { fi: 'Episodi IX: The Rise of Skywalker', en: 'Episode IX: The Rise of Skywalker' }, planets: ['endor', 'exegol', 'tatooine'], characters: ['Rey', 'Ben Solo / Kylo Ren', 'Palpatine / Darth Sidious', 'Leia Organa', 'Luke Skywalker'],
+        summary: { fi: 'Palpatine palaa Exegolilta. Rey ja lunastettu Ben Solo kukistavat Sithit lopullisesti.', en: 'Palpatine returns on Exegol. Rey and a redeemed Ben Solo defeat the Sith forever.' },
+        events: { fi: ['Rey ja Ben Solo paljastuvat Voimadyadiksi.', 'Rey kukistaa Darth Sidiousin Exegolilla.', 'Rey ottaa nimekseen Rey Skywalker Tatooinella.'], en: ['Rey and Ben revealed as a Force Dyad.', 'Rey destroys Darth Sidious on Exegol.', 'Rey adopts the Skywalker name on Tatooine.'] },
+        causeText: { fi: 'Keisarin vuosikymmeniä kestänyt kloonausprojekti.', en: 'The Emperor’s decades-long cloning contingency.' },
+        effectText: { fi: 'Sithit tuhoutuvat lopullisesti ja Skywalker-saaga päättyy.', en: 'The Sith are destroyed forever, concluding the saga.' },
+        deepDive: { fi: 'Exegolin taistelussa kuultavat jediäänet yhdistävät kaikki aikakaudet.', en: 'The Jedi voices on Exegol unite every era of the saga.' },
+        battle: { name: { fi: 'Exegolin taistelu', en: 'Battle of Exegol' }, forces: { fi: 'Vastarinta & Galaksin laivasto vs. Viimeinen ritarikunta', en: 'Resistance & Citizens’ Fleet vs. Final Order' }, commanders: 'Poe Dameron, Lando, Rey vs. Darth Sidious, Gen. Pryde', outcome: { fi: 'Sithien lopullinen tuho (35 ABY)', en: 'Final Defeat of the Sith (35 ABY)' } }
+      }
+    ];
+
+    const TIMELINE_EDGES = [
+      { from: 'acolyte', to: 'ep1' }, { from: 'tales-jedi', to: 'ep2' }, { from: 'ep1', to: 'ep2' },
+      { from: 'ep2', to: 'clone-wars' }, { from: 'clone-wars', to: 'ep3' }, { from: 'clone-wars', to: 'tales-empire' },
+      { from: 'ep3', to: 'bad-batch' }, { from: 'ep3', to: 'fallen-order' }, { from: 'ep3', to: 'obi-wan' },
+      { from: 'fallen-order', to: 'survivor' }, { from: 'bad-batch', to: 'mandalorian' }, { from: 'solo', to: 'ep4' },
+      { from: 'obi-wan', to: 'ep4' }, { from: 'andor', to: 'rogue-one' }, { from: 'rebels', to: 'rogue-one' },
+      { from: 'rebels', to: 'ahsoka' }, { from: 'rogue-one', to: 'ep4' }, { from: 'ep4', to: 'ep5' },
+      { from: 'ep5', to: 'outlaws' }, { from: 'ep5', to: 'ep6' }, { from: 'outlaws', to: 'ep6' },
+      { from: 'ep6', to: 'mandalorian' }, { from: 'ep6', to: 'boba-fett' }, { from: 'ep6', to: 'ep7' },
+      { from: 'mandalorian', to: 'ahsoka' }, { from: 'ep7', to: 'ep8' }, { from: 'ep8', to: 'ep9' }
+    ];
+
+    // =========================================================================
+    // 5. 22 PLANEETTAA (GALAKSIN KARTTA)
+    // =========================================================================
+    const PLANETS = [
+      { id: 'coruscant', name: 'Coruscant', x: 475, y: 315, color: '#38bdf8', region: { fi: 'Ydinsysteemit', en: 'Core Worlds' }, desc: { fi: 'Tasavallan ja Imperiumin pääkaupunki sekä Jeditemppelin koti.', en: 'Capital of the Republic & Empire, and home to the Jedi Temple.' }, events: { fi: ['Jeditemppelin tuho (Käsky 66)', 'Imperiumin julistus'], en: ['Fall of the Jedi Temple', 'Declaration of the Empire'] }, works: ['acolyte', 'tales-jedi', 'ep1', 'ep2', 'clone-wars', 'tales-empire', 'ep3', 'bad-batch', 'survivor', 'andor', 'mandalorian', 'ahsoka'] },
+      { id: 'alderaan', name: 'Alderaan', x: 525, y: 295, color: '#60a5fa', region: { fi: 'Ydinsysteemit', en: 'Core Worlds' }, desc: { fi: 'Prinsessa Leian kotimaailma, jonka Kuolemantähti tuhosi.', en: 'Adoptive home of Princess Leia, destroyed by the Death Star.' }, events: { fi: ['Leian adoptio (19 BBY)', 'Alderaanin tuho (0 BBY)'], en: ['Leia’s adoption (19 BBY)', 'Destruction by Death Star (0 BBY)'] }, works: ['ep3', 'obi-wan', 'ep4'] },
+      { id: 'naboo', name: 'Naboo', x: 585, y: 460, color: '#34d399', region: { fi: 'Keskikehä', en: 'Mid Rim' }, desc: { fi: 'Padmé Amidalan ja Palpatinen kotiplaneetta.', en: 'Homeworld of Padmé Amidala and Sheev Palpatine.' }, events: { fi: ['Naboon taistelu (32 BBY)', 'Anakinin ja Padmén häät'], en: ['Battle of Naboo (32 BBY)', 'Anakin & Padmé’s wedding'] }, works: ['tales-jedi', 'ep1', 'ep2'] },
+      { id: 'kashyyyk', name: 'Kashyyyk', x: 610, y: 330, color: '#10b981', region: { fi: 'Keskikehä', en: 'Mid Rim' }, desc: { fi: 'Wookiee-kansan metsäplaneetta.', en: 'Forest homeworld of the Wookiees.' }, events: { fi: ['Kashyyykin taistelu (19 BBY)', 'Cal Kestis vapauttaa vankeja (14 BBY)'], en: ['Battle of Kashyyyk (19 BBY)', 'Cal Kestis aids Saw Gerrera (14 BBY)'] }, works: ['ep3', 'fallen-order'] },
+      { id: 'tatooine', name: 'Tatooine', x: 755, y: 495, color: '#f59e0b', region: { fi: 'Ulkokehä', en: 'Outer Rim' }, desc: { fi: 'Kahden auringon aavikkoplaneetta, Anakinin ja Luken lapsuudenkoti.', en: 'Twin-sun desert world, childhood home of Anakin and Luke Skywalker.' }, events: { fi: ['Anakinin vapautus (32 BBY)', 'Han Solon pelastus (4 ABY)'], en: ['Anakin freed (32 BBY)', 'Rescue of Han Solo (4 ABY)'] }, works: ['ep1', 'ep2', 'ep3', 'solo', 'obi-wan', 'rebels', 'ep4', 'outlaws', 'ep6', 'mandalorian', 'boba-fett', 'ep9'] },
+      { id: 'kamino', name: 'Kamino', x: 845, y: 470, color: '#38bdf8', region: { fi: 'Ulkokehä / Wild Space', en: 'Wild Space' }, desc: { fi: 'Valtameriplaneetta, jossa klooniarmeija luotiin.', en: 'Ocean world where the Clone Army was created.' }, events: { fi: ['Klooniarmeijan löytö (22 BBY)', 'Tipoca Cityn tuho (19 BBY)'], en: ['Clone Army discovered (22 BBY)', 'Tipoca City destroyed (19 BBY)'] }, works: ['ep2', 'clone-wars', 'bad-batch'] },
+      { id: 'geonosis', name: 'Geonosis', x: 735, y: 535, color: '#ea580c', region: { fi: 'Ulkokehä', en: 'Outer Rim' }, desc: { fi: 'Kloonisodan alkupiste ja Kuolemantähden syntypaikka.', en: 'Starting point of the Clone Wars and birthplace of the Death Star.' }, events: { fi: ['Geonosiksen taistelu (22 BBY)'], en: ['Battle of Geonosis (22 BBY)'] }, works: ['ep2'] },
+      { id: 'mustafar', name: 'Mustafar', x: 435, y: 545, color: '#ef4444', region: { fi: 'Ulkokehä', en: 'Outer Rim' }, desc: { fi: 'Laavaplaneetta, jossa Darth Vader syntyi.', en: 'Volcanic world where Darth Vader was forged.' }, events: { fi: ['Obi-Wanin ja Anakinin kaksintaistelu (19 BBY)'], en: ['Duel of Obi-Wan and Anakin (19 BBY)'] }, works: ['ep3', 'obi-wan', 'rogue-one'] },
+      { id: 'yavin4', name: 'Yavin 4', x: 645, y: 185, color: '#22c55e', region: { fi: 'Ulkokehä', en: 'Outer Rim' }, desc: { fi: 'Kapinaliiton päämaja ja Kuolemantähden tuhopaikka.', en: 'Rebel Alliance HQ and site of the Death Star’s destruction.' }, events: { fi: ['Yavinin taistelu (0 BBY/ABY)'], en: ['Battle of Yavin (0 BBY/ABY)'] }, works: ['andor', 'rebels', 'rogue-one', 'ep4'] },
+      { id: 'scarif', name: 'Scarif', x: 775, y: 420, color: '#2dd4bf', region: { fi: 'Ulkokehä', en: 'Outer Rim' }, desc: { fi: 'Trooppinen tukikohta, jossa Kuolemantähden piirustuksia säilytettiin.', en: 'Tropical Imperial data vault holding the Death Star plans.' }, events: { fi: ['Scarifin taistelu (0 BBY)'], en: ['Battle of Scarif (0 BBY)'] }, works: ['rogue-one'] },
+      { id: 'lothal', name: 'Lothal', x: 795, y: 245, color: '#a855f7', region: { fi: 'Ulkokehä', en: 'Outer Rim' }, desc: { fi: 'Ezra Bridgerin kotiplaneetta ja muinaisen jeditemppelin koti.', en: 'Homeworld of Ezra Bridger and an ancient Jedi Temple.' }, events: { fi: ['Lothalin vapautus & Thrawnin karkotus (1 BBY)'], en: ['Liberation of Lothal & Thrawn’s exile (1 BBY)'] }, works: ['tales-empire', 'rebels', 'ahsoka'] },
+      { id: 'koboh', name: 'Koboh', x: 695, y: 390, color: '#f59e0b', region: { fi: 'Ulkokehä', en: 'Outer Rim' }, desc: { fi: 'Korkean Tasavallan raunioiden ja Cal Kestisin tukikohdan planeetta.', en: 'Frontier world with High Republic ruins and Cal Kestis’s base.' }, events: { fi: ['Tanalorrin kompassin etsintä (9 BBY)'], en: ['Search for the Tanalorr compass (9 BBY)'] }, works: ['survivor'] },
+      { id: 'toshara', name: 'Toshara', x: 685, y: 515, color: '#fbbf24', region: { fi: 'Ulkokehä', en: 'Outer Rim' }, desc: { fi: 'Tuulinen savannikuu ja rikossyndikaattien kauppapaikka.', en: 'Windy savanna moon and hub for criminal syndicates.' }, events: { fi: ['Kay Vessin syndikaattikeikat (3 ABY)'], en: ['Kay Vess’s syndicate operations (3 ABY)'] }, works: ['outlaws'] },
+      { id: 'hoth', name: 'Hoth', x: 385, y: 505, color: '#bae6fd', region: { fi: 'Ulkokehä', en: 'Outer Rim' }, desc: { fi: 'Jäinen planeetta ja Kapinaliiton Echo-tukikohta.', en: 'Frozen ice world sheltering Rebel Echo Base.' }, events: { fi: ['Hothin taistelu (3 ABY)'], en: ['Battle of Hoth (3 ABY)'] }, works: ['ep5'] },
+      { id: 'dagobah', name: 'Dagobah', x: 525, y: 555, color: '#4ade80', region: { fi: 'Ulkokehä', en: 'Outer Rim' }, desc: { fi: 'Suoplaneetta, jossa Yoda koulutti Luke Skywalkeria.', en: 'Swamp world where Yoda trained Luke Skywalker.' }, events: { fi: ['Luken jedikoulutus (3 ABY)'], en: ['Luke’s Jedi training (3 ABY)'] }, works: ['ep5', 'ep6'] },
+      { id: 'bespin', name: 'Bespin', x: 405, y: 465, color: '#fb923c', region: { fi: 'Ulkokehä', en: 'Outer Rim' }, desc: { fi: 'Kaasujättiläinen ja Lando Calrissianin Pilvikaupunki.', en: 'Gas giant housing Lando Calrissian’s Cloud City.' }, events: { fi: ['Vader paljastaa isyytensä Lukelle (3 ABY)'], en: ['Vader reveals he is Luke’s father (3 ABY)'] }, works: ['ep5'] },
+      { id: 'endor', name: 'Endor', x: 305, y: 470, color: '#16a34a', region: { fi: 'Ulkokehä', en: 'Outer Rim' }, desc: { fi: 'Metsäkuu, jossa toinen Kuolemantähti ja Imperiumi kukistuivat.', en: 'Forest moon where the second Death Star and Empire fell.' }, events: { fi: ['Endorin taistelu (4 ABY)'], en: ['Battle of Endor (4 ABY)'] }, works: ['ep6', 'ep9'] },
+      { id: 'mandalore', name: 'Mandalore', x: 635, y: 245, color: '#c084fc', region: { fi: 'Ulkokehä', en: 'Outer Rim' }, desc: { fi: 'Mandalorialaisten soturikansan kotimaailma.', en: 'Ancestral homeworld of the Mandalorians.' }, events: { fi: ['Mandaloren piiritys (19 BBY)', 'Mandaloren vapautus (11 ABY)'], en: ['Siege of Mandalore (19 BBY)', 'Liberation of Mandalore (11 ABY)'] }, works: ['clone-wars', 'rebels', 'mandalorian'] },
+      { id: 'jakku', name: 'Jakku', x: 370, y: 375, color: '#fbbf24', region: { fi: 'Sisäkehä', en: 'Inner Rim' }, desc: { fi: 'Aavikkoplaneetta, josta Rey aloitti matkansa.', en: 'Desert junkyard world where Rey began her journey.' }, events: { fi: ['Jakkun taistelu (5 ABY)', 'Rey löytää BB-8:n (34 ABY)'], en: ['Battle of Jakku (5 ABY)', 'Rey finds BB-8 (34 ABY)'] }, works: ['ep7'] },
+      { id: 'takodana', name: 'Takodana', x: 415, y: 395, color: '#34d399', region: { fi: 'Keskikehä', en: 'Mid Rim' }, desc: { fi: 'Metsäinen planeetta ja Maz Kanatan linnan sijaintipaikka.', en: 'Forested world home to Maz Kanata’s castle.' }, events: { fi: ['Rey löytää Skywalkerien valosapelin (34 ABY)'], en: ['Rey discovers the Skywalker lightsaber (34 ABY)'] }, works: ['ep7'] },
+      { id: 'ahch-to', name: 'Ahch-To', x: 230, y: 320, color: '#38bdf8', region: { fi: 'Tuntemattomat alueet', en: 'Unknown Regions' }, desc: { fi: 'Valtameriplaneetta, jolla sijaitsee ensimmäinen jeditemppeli.', en: 'Ocean world housing the very first Jedi Temple.' }, events: { fi: ['Luken maanpako ja Reyn koulutus (34 ABY)'], en: ['Luke’s exile & Rey’s training (34 ABY)'] }, works: ['ep8'] },
+      { id: 'exegol', name: 'Exegol', x: 185, y: 165, color: '#dc2626', region: { fi: 'Tuntemattomat alueet', en: 'Unknown Regions' }, desc: { fi: 'Muinainen Sith-linnake ja Viimeisen ritarikunnan telakka.', en: 'Ancient Sith citadel and Final Order shipyard.' }, events: { fi: ['Exegolin taistelu ja Sithien tuho (35 ABY)'], en: ['Battle of Exegol & defeat of the Sith (35 ABY)'] }, works: ['ep9'] }
+    ];
+
+    // =========================================================================
+    // 6. SUKUPUU, MESTARI–OPPILAS & ESINEIDEN KIERTOKULKU
+    // =========================================================================
+    const TREE_CHARACTERS = {
+      shmi: { name: 'Shmi Skywalker', faction: 'neutral', era: '72–22 BBY', role: { fi: 'Äiti / Tatooine', en: 'Mother / Tatooine' }, bio: { fi: 'Anakin Skywalkerin äiti.', en: 'Mother of Anakin Skywalker.' }, works: ['ep1', 'ep2'] },
+      padme: { name: 'Padmé Amidala', faction: 'rebel', era: '46–19 BBY', role: { fi: 'Kuningatar & Senaattori', en: 'Queen & Senator' }, bio: { fi: 'Naboon kuningatar, Anakinin puoliso ja Luken sekä Leian äiti.', en: 'Queen of Naboo, wife of Anakin, and mother of Luke and Leia.' }, works: ['ep1', 'ep2', 'clone-wars', 'ep3'] },
+      anakin: { name: 'Anakin Skywalker / Darth Vader', faction: 'sith', era: '41 BBY – 4 ABY', role: { fi: 'Valittu / Sith-lordi', en: 'Chosen One / Sith Lord' }, bio: { fi: 'Jediritari, joka lankesi Vaderiksi mutta lunasti itsensä pelastaakseen poikansa.', en: 'Jedi Knight who fell as Darth Vader but redeemed himself to save his son.' }, works: ['ep1', 'ep2', 'clone-wars', 'ep3', 'fallen-order', 'obi-wan', 'survivor', 'rebels', 'rogue-one', 'ep4', 'ep5', 'ep6', 'ahsoka'] },
+      bail: { name: 'Bail & Breha Organa', faction: 'rebel', era: '67–0 BBY', role: { fi: 'Alderaanin hallitsijat', en: 'Rulers of Alderaan' }, bio: { fi: 'Kapinaliiton perustajia, jotka adoptoivat Leian.', en: 'Rebel Alliance founders who adopted Leia.' }, works: ['ep3', 'obi-wan', 'rogue-one'] },
+      luke: { name: 'Luke Skywalker', faction: 'jedi', era: '19 BBY – 34 ABY', role: { fi: 'Jedimestari', en: 'Jedi Master' }, bio: { fi: 'Tuhoaa Kuolemantähden ja lunastaa isänsä.', en: 'Destroys the Death Star and redeems his father.' }, works: ['ep3', 'obi-wan', 'ep4', 'ep5', 'ep6', 'mandalorian', 'boba-fett', 'ep7', 'ep8', 'ep9'] },
+      leia: { name: 'Leia Organa', faction: 'rebel', era: '19 BBY – 35 ABY', role: { fi: 'Prinsessa & Kenraali', en: 'Princess & General' }, bio: { fi: 'Kapinaliiton ja Vastarinnan johtaja.', en: 'Leader of the Rebellion and Resistance.' }, works: ['ep3', 'obi-wan', 'rebels', 'rogue-one', 'ep4', 'ep5', 'ep6', 'ep7', 'ep8', 'ep9'] },
+      han: { name: 'Han Solo', faction: 'rebel', era: '32 BBY – 34 ABY', role: { fi: 'Kapteeni & Kenraali', en: 'Captain & General' }, bio: { fi: 'Millennium Falconin kapteeni ja Leian puoliso.', en: 'Captain of the Millennium Falcon and husband of Leia.' }, works: ['solo', 'ep4', 'ep5', 'outlaws', 'ep6', 'ep7'] },
+      ben: { name: 'Ben Solo / Kylo Ren', faction: 'sith', era: '5–35 ABY', role: { fi: 'Renin ritari / Lunastettu', en: 'Knight of Ren / Redeemed' }, bio: { fi: 'Hanin ja Leian poika, joka palasi valoisalle puolelle.', en: 'Son of Han and Leia who returned to the Light Side.' }, works: ['ep7', 'ep8', 'ep9'] },
+      palpatine: { name: 'Palpatine / Darth Sidious', faction: 'sith', era: '84 BBY – 35 ABY', role: { fi: 'Keisari & Sith-lordi', en: 'Emperor & Sith Lord' }, bio: { fi: 'Sith-lordi, joka tuhosi Tasavallan ja palasi kloonauksen avulla.', en: 'Sith Lord who destroyed the Republic and returned via cloning.' }, works: ['ep1', 'tales-jedi', 'ep2', 'clone-wars', 'ep3', 'bad-batch', 'ep5', 'ep6', 'ep9'] },
+      dathan: { name: 'Dathan (Klooni)', faction: 'neutral', era: '12 BBY – 21 ABY', role: { fi: 'Palpatinen klooni', en: 'Palpatine Strandcast' }, bio: { fi: 'Palpatinen klooni ja Reyn isä.', en: 'Palpatine clone and father of Rey.' }, works: ['ep9'] },
+      rey: { name: 'Rey Skywalker', faction: 'jedi', era: '15 ABY –', role: { fi: 'Jediritari', en: 'Jedi Knight' }, bio: { fi: 'Hylkäsi Palpatinen perimän ja omaksui Skywalker-nimen.', en: 'Rejected Palpatine’s legacy and embraced the Skywalker name.' }, works: ['ep7', 'ep8', 'ep9'] },
+      yoda: { name: 'Yoda', faction: 'jedi', era: '896 BBY – 4 ABY', role: { fi: 'Suurmestari', en: 'Grand Master' }, bio: { fi: 'Koulutti jedejä yli 800 vuotta.', en: 'Trained Jedi for over 800 years.' }, works: ['ep1', 'ep2', 'clone-wars', 'ep3', 'ep5', 'ep6', 'ep8'] },
+      dooku: { name: 'Kreivi Dooku / Tyranus', faction: 'sith', era: '102–19 BBY', role: { fi: 'Entinen jedi / Sith', en: 'Former Jedi / Sith' }, bio: { fi: 'Yodan oppilas ja Qui-Gonin mestari.', en: 'Apprentice of Yoda and master of Qui-Gon.' }, works: ['tales-jedi', 'ep2', 'clone-wars', 'ep3'] },
+      quigon: { name: 'Qui-Gon Jinn', faction: 'jedi', era: '80–32 BBY', role: { fi: 'Jedimestari', en: 'Jedi Master' }, bio: { fi: 'Löysi Anakinin ja oppi Voimahaamun salaisuuden.', en: 'Discovered Anakin and unlocked Force spirit immortality.' }, works: ['tales-jedi', 'ep1', 'obi-wan'] },
+      obiwan: { name: 'Obi-Wan Kenobi', faction: 'jedi', era: '57–0 BBY', role: { fi: 'Jedimestari', en: 'Jedi Master' }, bio: { fi: 'Anakinin mestari ja Luken ensimmäinen opettaja.', en: 'Master of Anakin and first mentor to Luke.' }, works: ['ep1', 'ep2', 'clone-wars', 'ep3', 'obi-wan', 'rebels', 'ep4', 'ep5', 'ep6'] },
+      ahsoka: { name: 'Ahsoka Tano', faction: 'mando', era: '36 BBY –', role: { fi: 'Entinen jedi / Fulcrum', en: 'Former Jedi / Fulcrum' }, bio: { fi: 'Anakinin padawan ja Sabinen mestari.', en: 'Anakin’s Padawan and Sabine’s master.' }, works: ['tales-jedi', 'clone-wars', 'rebels', 'mandalorian', 'boba-fett', 'ahsoka'] },
+      grogu: { name: 'Din Grogu', faction: 'mando', era: '41 BBY –', role: { fi: 'Mandalorialainen', en: 'Mandalorian Foundling' }, bio: { fi: 'Käsky 66:sta selvinnyt lapsi, Din Djarinin adoptiopoika.', en: 'Order 66 survivor adopted by Din Djarin.' }, works: ['mandalorian', 'boba-fett'] },
+      cere: {
